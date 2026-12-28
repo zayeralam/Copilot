@@ -24,7 +24,7 @@ The inspector uses Git's read-only commands to discover the repository root and 
 
 ### Project profiler
 
-The profiler infers likely languages from known source-file extensions and common manifest, lockfile, and tool-configuration basenames. Its extension map covers compiled languages, scripting languages, data/query languages, and infrastructure definitions. It does not open or parse project files, execute build tools, or make network requests. Results are path-based signals, not a guarantee that every detected language is actively used.
+The profiler infers likely languages from known source-file extensions and common manifest, lockfile, and tool-configuration basenames. It also identifies common test tools from configuration filenames and CI systems from workflow paths. Its extension map covers compiled languages, scripting languages, data/query languages, and infrastructure definitions. It does not open or parse project files, execute build tools, or make network requests. Test-tool and CI detections are path signals rather than proof that a particular workflow is active. Results are path-based signals, not a guarantee that every detected language is actively used.
 
 ### Task-to-path ranker
 
