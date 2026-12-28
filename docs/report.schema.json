@@ -160,6 +160,32 @@
         }
       }
     },
+    "commit_details": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha",
+        "tree_sha",
+        "parents",
+        "author",
+        "committer",
+        "subject",
+        "body",
+        "signature_present",
+        "is_merge_commit"
+      ],
+      "properties": {
+        "sha": {"type": "string"},
+        "tree_sha": {"type": "string"},
+        "parents": {"type": "array", "items": {"type": "string"}},
+        "author": {"$ref": "#/$defs/commitIdentity"},
+        "committer": {"$ref": "#/$defs/commitIdentity"},
+        "subject": {"type": "string"},
+        "body": {"type": "string"},
+        "signature_present": {"type": "boolean"},
+        "is_merge_commit": {"type": "boolean"}
+      }
+    },
     "changed_files": {
       "type": "object",
       "additionalProperties": false,
@@ -276,6 +302,19 @@
     },
     "check_passed": {
       "type": "boolean"
+    }
+  },
+  "$defs": {
+    "commitIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "email", "timestamp", "timezone"],
+      "properties": {
+        "name": {"type": "string"},
+        "email": {"type": "string"},
+        "timestamp": {"type": "integer"},
+        "timezone": {"type": "string", "pattern": "^[+-][0-9]{4}$"}
+      }
     }
   }
 }

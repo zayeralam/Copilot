@@ -38,6 +38,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Lists indexed submodule gitlinks with their recorded commit IDs without initializing or updating submodules.
 - Explains Git ignore decisions, including the matching source file, line number, and negation rule where applicable.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
+- Inspects raw commit objects for tree IDs, parent IDs, author/committer identities, message bodies, merge status, and signature-header presence.
 - Can cap the number of paths emitted in a report.
 - Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
 - Drafts a generic, reviewable task plan from a task description and path-ranking results; the draft does not inspect source contents or run checks.
@@ -129,6 +130,15 @@ copilot --changed-files origin/main --json
 ```
 
 The report includes change status and preserves the original path for detected renames. It compares committed history only; uncommitted working-tree changes are reported separately by --status and --diff-stat.
+
+Inspect a commit by branch, tag, or object ID:
+
+```bash
+copilot --commit-details HEAD
+copilot --commit-details v1.0.0 --json
+```
+
+Commit inspection reports whether a signature header is present; it does not claim that the signature is trusted or valid.
 
 List local branches, remote-tracking branches, and tags:
 

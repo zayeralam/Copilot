@@ -81,6 +81,8 @@ class JsonReportSchemaTests(unittest.TestCase):
                         "status",
                         "--changed-files",
                         "HEAD",
+                        "--commit-details",
+                        "HEAD",
                         "--refs",
                         "--submodules",
                         "--explain-ignore",
@@ -108,6 +110,7 @@ class JsonReportSchemaTests(unittest.TestCase):
         self.assertIn("submodules", payload)
         self.assertIn("ignore_checks", payload)
         self.assertIn("changed_files", payload)
+        self.assertIn("commit_details", payload)
         self.assertIn("relevant_files", payload)
 
 

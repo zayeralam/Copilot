@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, versioned task-plan validation, guarded edit-proposal validation and previews, committed base-to-HEAD change reporting, bounded Git reference inventory, indexed submodule inventory, Git ignore-rule explanations, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, and bounded report output. Task-plan drafting and validation are deterministic; edit previews read only the explicitly named target files and never write them. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, versioned task-plan validation, guarded edit-proposal validation and previews, committed base-to-HEAD change reporting, bounded Git reference inventory, raw commit-object inspection, indexed submodule inventory, Git ignore-rule explanations, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, and bounded report output. Task-plan drafting and validation are deterministic; edit previews read only the explicitly named target files and never write them. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -49,6 +49,10 @@ The ignore-rule inspector sends repository-relative paths to git check-ignore th
 ### Git submodule inventory
 
 The submodule inspector parses NUL-delimited index entries and selects mode 160000 gitlinks. It reports each path, recorded commit object ID, and index stage, with bounded output. It does not initialize submodules, fetch their remotes, or inspect submodule working-tree contents.
+
+### Commit-object inspector
+
+The commit inspector resolves a user-supplied revision to a commit object, reads it with git cat-file, and parses the tree, parent list, author and committer headers, message, and signature-header presence. It distinguishes merge commits by parent count. Signature presence is metadata only; the inspector does not verify trust or validity.
 
 ### Git reference inventory
 
