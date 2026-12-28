@@ -7,7 +7,6 @@ from io import StringIO
 import json
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -75,6 +74,7 @@ class RepositoryInspectorTests(unittest.TestCase):
             exit_code = main([str(self.root), "--json"])
         self.assertEqual(exit_code, 0)
         payload = json.loads(output.getvalue())
+        self.assertEqual(payload["schema_version"], 1)
         self.assertEqual(payload["tracked_count"], 2)
         self.assertEqual(payload["untracked_count"], 1)
         self.assertIn("untracked.txt", payload["files"])
