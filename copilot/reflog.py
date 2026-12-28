@@ -18,7 +18,7 @@ class GitReflogEntry:
     subject: str
     committer_name: str
     committer_email: str
-    committed_at: str
+    recorded_at: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,7 +48,7 @@ def inspect_head_reflog(
     if not root.is_dir():
         raise RepositoryInspectionError(f"Repository path is not a directory: {root}")
 
-    format_string = "%H%x00%gD%x00%gs%x00%gN%x00%gE%x00%gI"
+    format_string = "%H%x00%gD%x00%gs%x00%gN%x00%gE"
     result = _run_git(
         [
             "git",
@@ -75,11 +75,12 @@ def inspect_head_reflog(
         if not line:
             continue
         fields = line.split(b"\0")
-        if len(fields) != 6:
+        if len(fields) != 5:
             raise RepositoryInspectionError("Git returned an invalid HEAD reflog record.")
-        new_sha, selector, subject, committer_name, committer_email, committed_at = (
+        new_sha, selector, subject, committer_name, committer_email = (
             os.fsdecode(field) for field in fields
         )
+        recorded_at = selector.partition("{")[2].removesuffix("}") or None
         entries.append(
             GitReflogEntry(
                 new_sha=new_sha,
@@ -87,7 +88,7 @@ def inspect_head_reflog(
                 subject=subject,
                 committer_name=committer_name,
                 committer_email=committer_email,
-                committed_at=committed_at,
+                recorded_at=recorded_at,
             )
         )
 
