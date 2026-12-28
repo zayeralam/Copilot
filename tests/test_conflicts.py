@@ -111,7 +111,9 @@ class GitConflictInspectionTests(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertIn("Unmerged paths:", output.getvalue())
         self.assertIn("conflict.txt", output.getvalue())
-        self.assertIn("base/ours/theirs", output.getvalue())
+        self.assertIn("stage 1 (base)", output.getvalue())
+        self.assertIn("stage 2 (ours)", output.getvalue())
+        self.assertIn("stage 3 (theirs)", output.getvalue())
 
 
 if __name__ == "__main__":
