@@ -24,6 +24,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
 - [x] Report shallow-clone state and Git object format.
 - [x] Identify linked worktrees and distinguish per-worktree Git metadata from the shared common directory.
+- [x] Inventory registered worktrees, including detached, locked, and prunable states.
 - [x] Detect sparse-checkout and sparse-index configuration.
 - [x] Detect partial clones, promisor remotes, and configured object filters.
 - [x] Handle detached-HEAD and unborn-branch states explicitly.
