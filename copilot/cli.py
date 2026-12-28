@@ -51,6 +51,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="include the N most recent commits (default: 5; maximum: 100)",
     )
     parser.add_argument(
+        "--max-files",
+        type=int,
+        default=None,
+        metavar="N",
+        help="limit the number of file paths printed (1–10000)",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -62,6 +69,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     try:
+        if args.max_files is not None and not 1 <= args.max_files <= 10000:
+            raise ValueError("File output limit must be an integer between 1 and 10000.")
+
         snapshot = inspect_repository(args.path)
         profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
         working_tree = (
@@ -79,13 +89,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"copilot: error: {exc}", file=sys.stderr)
         return 2
 
+    displayed_files = (
+        snapshot.files[: args.max_files] if args.max_files is not None else snapshot.files
+    )
+    files_truncated = len(displayed_files) < snapshot.total_count
+
     if args.as_json:
         payload = {
             "root": str(snapshot.root),
             "tracked_count": snapshot.tracked_count,
             "untracked_count": snapshot.untracked_count,
             "total_count": snapshot.total_count,
-            "files": list(snapshot.files),
+            "displayed_count": len(displayed_files),
+            "files_truncated": files_truncated,
+            "files": list(displayed_files),
         }
         if profile is not None:
             payload["profile"] = {
@@ -141,10 +158,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         print("\nRecent commits:")
         for commit in history:
             print(f"  {commit.sha[:8]}  {commit.authored_at}  {commit.subject}")
-    if snapshot.files:
+    if displayed_files:
         print("\nFiles:")
-        for file_path in snapshot.files:
+        for file_path in displayed_files:
             print(f"  {file_path}")
+        if files_truncated:
+            print(f"  ... {snapshot.total_count - len(displayed_files)} more paths omitted")
     else:
         print("\nNo tracked or non-ignored untracked files found.")
     return 0
