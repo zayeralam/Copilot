@@ -27,6 +27,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Supports human-readable and JSON output.
+- Includes a schema version in JSON reports so automation can identify the report contract.
 - Provides `--check` for CI pipelines; it exits with code `0` for a clean working tree and `1` when changes are present.
 - Does not read repository file contents or modify the working tree.
 
@@ -95,6 +96,8 @@ Print the complete machine-readable report:
 ```bash
 copilot --json
 ```
+
+JSON reports currently use schema version `1`, exposed as the top-level `schema_version` integer. Consumers should check this value before relying on fields; incompatible report changes will require a schema-version increment.
 
 The module entry point is also available:
 

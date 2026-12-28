@@ -67,6 +67,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.as_json:
         payload = {
+            "schema_version": 1,
             "root": str(snapshot.root),
             "tracked_count": snapshot.tracked_count,
             "untracked_count": snapshot.untracked_count,
