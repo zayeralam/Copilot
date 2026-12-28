@@ -1,11 +1,15 @@
 """Tests for Git working-tree status inspection."""
 
+from contextlib import redirect_stdout
+from io import StringIO
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
 
+from copilot.cli import main
 from copilot.status import inspect_working_tree
 
 
@@ -68,6 +72,20 @@ class WorkingTreeStatusTests(unittest.TestCase):
         status = inspect_working_tree(self.root)
 
         self.assertTrue(status.is_clean)
+
+    def test_json_cli_includes_working_tree_status(self) -> None:
+        (self.root / "tracked.txt").write_text("modified\n", encoding="utf-8")
+        (self.root / "untracked.txt").write_text("untracked\n", encoding="utf-8")
+        output = StringIO()
+
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--json"])
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output.getvalue())
+        self.assertFalse(payload["working_tree"]["is_clean"])
+        self.assertEqual(payload["working_tree"]["unstaged_count"], 1)
+        self.assertEqual(payload["working_tree"]["untracked_count"], 1)
 
 
 if __name__ == "__main__":
