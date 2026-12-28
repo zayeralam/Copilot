@@ -80,7 +80,7 @@ def inspect_working_tree(repository_root: str | os.PathLike[str]) -> WorkingTree
             raise RepositoryInspectionError("Git returned an invalid porcelain status record.")
 
         status = record[:2].decode("ascii", errors="replace")
-        path = os.fsdecode(record[3:]).replace("\\", "/")
+        path = os.fsdecode(record[3:])
         original_path = None
 
         if "R" in status or "C" in status:
@@ -88,7 +88,7 @@ def inspect_working_tree(repository_root: str | os.PathLike[str]) -> WorkingTree
                 raise RepositoryInspectionError(
                     "Git returned an incomplete rename or copy status record."
                 )
-            original_path = os.fsdecode(records[index]).replace("\\", "/")
+            original_path = os.fsdecode(records[index])
             index += 1
 
         entries.append(
