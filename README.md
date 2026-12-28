@@ -16,7 +16,7 @@ The project is being developed in stages:
 
 ## Current functionality
 
-Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, task-plan validation, and deterministic task-to-path ranking.
+Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, task-plan validation, deterministic task-to-path ranking, and committed change reporting.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
@@ -29,6 +29,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Reports staged, unstaged, untracked, and conflicted path counts.
 - Preserves both source and destination paths for Git rename/copy status records.
 - Summarizes staged and unstaged textual changes separately using Git's diff-stat output.
+- Lists committed additions, modifications, deletions, and renames between a base revision and HEAD.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
@@ -93,6 +94,15 @@ copilot --relevant-files "update JSON report schema" --json
 ```
 
 The ranking is a transparent heuristic: filename token matches score above directory token matches. It is not semantic code search and does not inspect file contents.
+
+List committed changes relative to a base branch or revision:
+
+```bash
+copilot --changed-files main
+copilot --changed-files origin/main --json
+```
+
+The report includes change status and preserves the original path for detected renames. It compares committed history only; uncommitted working-tree changes are reported separately by --status and --diff-stat.
 
 Validate a versioned task plan without inspecting a repository:
 

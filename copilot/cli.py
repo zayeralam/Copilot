@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from copilot import __version__
+from copilot.changes import inspect_changed_files
 from copilot.diff_summary import inspect_diff_summary
 from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
@@ -35,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--validate-plan", metavar="FILE", help="validate a versioned JSON task-plan document")
     parser.add_argument("--relevant-files", metavar="TASK", help="rank repository paths against a task description")
     parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths to report (1–100)")
+    parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -59,6 +61,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.context
             or args.relevant_files is not None
             or args.relevant_limit != 20
+            or args.changed_files is not None
             or args.check
             or args.history is not None
             or args.max_files is not None
@@ -110,6 +113,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         relevant_files = (
             rank_relevant_files(args.relevant_files, snapshot.files, limit=args.relevant_limit)
             if args.relevant_files is not None
+            else None
+        )
+        change_set = (
+            inspect_changed_files(snapshot.root, args.changed_files)
+            if args.changed_files is not None
             else None
         )
         history = (
@@ -173,6 +181,20 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
                 for match in relevant_files
             ]
+        if change_set is not None:
+            payload["changed_files"] = {
+                "base_ref": change_set.base_ref,
+                "base_sha": change_set.base_sha,
+                "head_sha": change_set.head_sha,
+                "files": [
+                    {
+                        "status": item.status,
+                        "path": item.path,
+                        "previous_path": item.previous_path,
+                    }
+                    for item in change_set.files
+                ],
+            }
         if args.check:
             payload["check_passed"] = working_tree.is_clean
         if history is not None:
@@ -231,6 +253,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  {match.path} (score {match.score}; matched: {terms})")
         else:
             print("  No matching repository paths found.")
+    if change_set is not None:
+        print(f"\nCommitted changes from {change_set.base_ref}:")
+        if change_set.files:
+            for item in change_set.files:
+                if item.previous_path is not None:
+                    print(f"  {item.status} {item.previous_path} -> {item.path}")
+                else:
+                    print(f"  {item.status} {item.path}")
+        else:
+            print("  No committed changes.")
     if args.check:
         print(f"Clean-tree check: {'passed' if working_tree.is_clean else 'failed'}")
     if history is not None:
