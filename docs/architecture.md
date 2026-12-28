@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling, repository branch/HEAD context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,15 +16,19 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version.
 
 ### Repository inspector
 
-The inspector uses Git's read-only commands to discover the repository root and list tracked plus non-ignored untracked paths. It does not read file contents or alter the working tree. Git commands are invoked with argument arrays rather than through a shell and have execution timeouts.
+The inspector uses Git's read-only commands to discover the repository root and list tracked plus non-ignored untracked paths. It does not alter the working tree. Git commands are invoked with argument arrays rather than through a shell and have execution timeouts.
 
 ### Project profiler
 
 The profiler infers likely languages and common project manifests from file names and extensions in the repository inventory. It does not open manifest files, parse source code, execute build tools, or make network requests. Results are heuristics, not a guarantee that every detected language is actively used.
+
+### Repository context inspector
+
+The context inspector reads the symbolic branch name and full HEAD object ID independently. Detached HEAD is represented with a null branch and a populated commit ID; an unborn branch is represented with a branch name and a null commit ID. It does not check out revisions or update refs.
 
 ### Working-tree status inspector
 
