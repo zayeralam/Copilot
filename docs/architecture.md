@@ -2,7 +2,7 @@
 
 ## Status
 
-This document describes the intended architecture. It is a design baseline, not a claim that these components have been implemented.
+The initial Python package implements a read-only Git path inventory and command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -12,44 +12,39 @@ This document describes the intended architecture. It is a design baseline, not 
 4. Prefer deterministic local operations for filesystem and Git tasks.
 5. Make external model providers optional rather than mandatory for core repository operations.
 
-## Proposed component boundaries
+## Implemented components
 
 ### Command interface
 
-The command interface accepts a task, selects the repository root, and presents plans, diffs, and verification results. It should not contain Git or model-provider logic.
+The Python CLI accepts a repository path and prints a human-readable or JSON inventory. It returns a non-zero exit code with a concise error when the path cannot be inspected.
 
 ### Repository inspector
 
-The inspector gathers bounded, relevant context:
+The inspector uses Git's read-only commands to discover the repository root and list tracked plus non-ignored untracked paths. It does not read file contents or alter the working tree. Git commands are invoked with argument arrays rather than through a shell and have execution timeouts.
 
-- repository metadata and working-tree state;
-- tracked file paths and project manifests;
-- relevant source files and tests;
-- recent history when it helps explain current conventions.
-
-Inspection must respect ignore rules and avoid collecting secrets, build outputs, or unrelated large files.
+## Proposed component boundaries
 
 ### Context builder
 
-The context builder converts inspection results into a compact, task-specific input. It records file paths and content fingerprints so later stages can detect stale context.
+The context builder will convert inspection results into compact, task-specific input. It should record file paths and content fingerprints so later stages can detect stale context.
 
 ### Planner
 
-The planner produces structured steps. Each step identifies its purpose, expected files, validation approach, and assumptions. A plan must be reviewable before edits begin.
+The planner will produce structured steps. Each step should identify its purpose, expected files, validation approach, and assumptions. A plan must be reviewable before edits begin.
 
 ### Change engine
 
-The change engine applies only approved edits. It should reject stale file fingerprints, preserve unrelated modifications, and write through temporary files where practical.
+The change engine will apply only approved edits. It should reject stale file fingerprints, preserve unrelated modifications, and write through temporary files where practical.
 
 ### Verification runner
 
-The runner executes explicitly configured checks with timeouts and captures exit codes and output. It reports skipped checks separately from passing checks.
+The runner will execute explicitly configured checks with timeouts and capture exit codes and output. It must report skipped checks separately from passing checks.
 
 ### Git safety layer
 
-The Git layer classifies operations by risk. Read-only commands may run during inspection. Operations that rewrite history, discard changes, or move shared refs require explicit approval and a recovery point.
+The Git layer will classify operations by risk. Read-only commands may run during inspection. Operations that rewrite history, discard changes, or move shared refs require explicit approval and a recovery point.
 
-## Data flow
+## Intended data flow
 
 1. Receive a developer task.
 2. Inspect repository state without modifying it.
@@ -64,6 +59,6 @@ The Git layer classifies operations by risk. Read-only commands may run during i
 
 - Do not require API credentials for repository inspection.
 - Do not execute arbitrary model-generated shell commands automatically.
-- Do not send repository contents to a remote provider without an explicit provider configuration and clear disclosure.
+- Do not send repository contents to a remote provider without explicit provider configuration and clear disclosure.
 - Keep provider adapters behind a narrow interface.
-- Make the first implementation testable without network access.
+- Keep core repository operations testable without network access.
