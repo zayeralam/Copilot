@@ -9,6 +9,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Select Python 3.11+ as the initial implementation runtime.
 - [ ] Define configuration and privacy defaults.
 - [x] Add a minimal package scaffold and automated checks.
+- [x] Publish a versioned JSON report schema and verify CLI field coverage in tests.
 
 ## Phase 1 — Read-only repository understanding
 

@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, a bounded recent commit history, and committed changes relative to a supplied base revision. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --draft-plan mode creates a deterministic plan scaffold from repository paths. The --preview-edit mode validates a proposal and emits a unified diff without applying it.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, a bounded recent commit history, and committed changes relative to a supplied base revision. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version and is documented by docs/report.schema.json. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --draft-plan mode creates a deterministic plan scaffold from repository paths. The --preview-edit mode validates a proposal and emits a unified diff without applying it.
 
 ### Repository inspector
 

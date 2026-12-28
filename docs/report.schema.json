@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/zayeralam/Copilot/blob/main/docs/report.schema.json",
+  "title": "Copilot Repository Report",
+  "description": "Version 1 of the machine-readable JSON report emitted by the Copilot repository inspection CLI.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "root",
+    "tracked_count",
+    "untracked_count",
+    "total_count",
+    "displayed_count",
+    "files_truncated",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "root": {
+      "type": "string"
+    },
+    "tracked_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "untracked_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "total_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "displayed_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "files_truncated": {
+      "type": "boolean"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["languages", "manifests"],
+      "properties": {
+        "languages": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "manifests": {
+          "type": "array",
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "working_tree": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "is_clean",
+        "staged_count",
+        "unstaged_count",
+        "untracked_count",
+        "conflicted_count",
+        "entries"
+      ],
+      "properties": {
+        "is_clean": {"type": "boolean"},
+        "staged_count": {"type": "integer", "minimum": 0},
+        "unstaged_count": {"type": "integer", "minimum": 0},
+        "untracked_count": {"type": "integer", "minimum": 0},
+        "conflicted_count": {"type": "integer", "minimum": 0},
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "path", "original_path"],
+            "properties": {
+              "status": {"type": "string"},
+              "path": {"type": "string"},
+              "original_path": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "diff_summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_empty", "staged", "unstaged"],
+      "properties": {
+        "is_empty": {"type": "boolean"},
+        "staged": {"type": "string"},
+        "unstaged": {"type": "string"}
+      }
+    },
+    "repository_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "branch",
+        "head_sha",
+        "is_detached",
+        "upstream",
+        "ahead_count",
+        "behind_count",
+        "is_shallow",
+        "object_format",
+        "git_dir",
+        "common_git_dir",
+        "is_linked_worktree",
+        "sparse_checkout_enabled",
+        "sparse_index_enabled",
+        "partial_clone_enabled",
+        "partial_clone_remote",
+        "partial_clone_filter"
+      ],
+      "properties": {
+        "branch": {"type": ["string", "null"]},
+        "head_sha": {"type": ["string", "null"]},
+        "is_detached": {"type": "boolean"},
+        "upstream": {"type": ["string", "null"]},
+        "ahead_count": {"type": ["integer", "null"], "minimum": 0},
+        "behind_count": {"type": ["integer", "null"], "minimum": 0},
+        "is_shallow": {"type": "boolean"},
+        "object_format": {"enum": ["sha1", "sha256"]},
+        "git_dir": {"type": "string"},
+        "common_git_dir": {"type": "string"},
+        "is_linked_worktree": {"type": "boolean"},
+        "sparse_checkout_enabled": {"type": "boolean"},
+        "sparse_index_enabled": {"type": "boolean"},
+        "partial_clone_enabled": {"type": "boolean"},
+        "partial_clone_remote": {"type": ["string", "null"]},
+        "partial_clone_filter": {"type": ["string", "null"]}
+      }
+    },
+    "relevant_files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "score", "matched_terms"],
+        "properties": {
+          "path": {"type": "string"},
+          "score": {"type": "integer", "minimum": 1},
+          "matched_terms": {
+            "type": "array",
+            "items": {"type": "string"}
+          }
+        }
+      }
+    },
+    "changed_files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["base_ref", "base_sha", "head_sha", "files"],
+      "properties": {
+        "base_ref": {"type": "string"},
+        "base_sha": {"type": "string"},
+        "head_sha": {"type": "string"},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["status", "path", "previous_path"],
+            "properties": {
+              "status": {"type": "string"},
+              "path": {"type": "string"},
+              "previous_path": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
+    "refs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_count", "displayed_count", "truncated", "items"],
+      "properties": {
+        "total_count": {"type": "integer", "minimum": 0},
+        "displayed_count": {"type": "integer", "minimum": 0},
+        "truncated": {"type": "boolean"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "full_name",
+              "short_name",
+              "kind",
+              "object_sha",
+              "object_type",
+              "upstream",
+              "ahead_count",
+              "behind_count",
+              "is_current"
+            ],
+            "properties": {
+              "full_name": {"type": "string"},
+              "short_name": {"type": "string"},
+              "kind": {"enum": ["local_branch", "remote_branch", "tag", "other"]},
+              "object_sha": {"type": "string"},
+              "object_type": {"type": "string"},
+              "upstream": {"type": ["string", "null"]},
+              "ahead_count": {"type": ["integer", "null"], "minimum": 0},
+              "behind_count": {"type": ["integer", "null"], "minimum": 0},
+              "is_current": {"type": "boolean"}
+            }
+          }
+        }
+      }
+    },
+    "submodules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_count", "displayed_count", "truncated", "items"],
+      "properties": {
+        "total_count": {"type": "integer", "minimum": 0},
+        "displayed_count": {"type": "integer", "minimum": 0},
+        "truncated": {"type": "boolean"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "commit_sha", "stage"],
+            "properties": {
+              "path": {"type": "string"},
+              "commit_sha": {"type": "string"},
+              "stage": {"type": "integer", "minimum": 0, "maximum": 3}
+            }
+          }
+        }
+      }
+    },
+    "ignore_checks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "ignored", "source", "line_number", "pattern"],
+        "properties": {
+          "path": {"type": "string"},
+          "ignored": {"type": "boolean"},
+          "source": {"type": ["string", "null"]},
+          "line_number": {"type": ["integer", "null"], "minimum": 1},
+          "pattern": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "recent_commits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sha", "author", "authored_at", "subject"],
+        "properties": {
+          "sha": {"type": "string"},
+          "author": {"type": "string"},
+          "authored_at": {"type": "string"},
+          "subject": {"type": "string"}
+        }
+      }
+    },
+    "check_passed": {
+      "type": "boolean"
+    }
+  }
+}
