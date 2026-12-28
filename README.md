@@ -16,7 +16,7 @@ The project is being developed in stages:
 
 ## Current functionality
 
-Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, task-plan validation and drafting, deterministic task-to-path ranking, and committed change reporting.
+Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, task-plan validation and drafting, deterministic task-to-path ranking, committed change reporting, and guarded edit previews.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
@@ -34,12 +34,12 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Can cap the number of paths emitted in a report.
 - Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
 - Drafts a generic, reviewable task plan from a task description and path-ranking results; the draft does not inspect source contents or run checks.
-- Supports human-readable and JSON output.
-- Includes a schema version in JSON reports so automation can identify the report contract.
 - Validates version 1 task plans with bounded steps, unique identifiers, repository-relative file paths, and explicit validation criteria.
-- Does not execute task-plan validation commands or modify the working tree or Git refs.
+- Validates version 1 edit proposals with expected SHA-256 hashes and previews unified diffs only when target files still match their expected hashes.
+- Rejects unsafe paths and symlink targets during edit preview.
+- Does not apply edit proposals, execute task-plan validation commands, or modify the working tree or Git refs.
 
-This is a repository-understanding and deterministic plan-drafting foundation, not yet an AI-powered coding assistant. Semantic task understanding, source-aware planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
+This is a repository-understanding, plan-drafting, and edit-preview foundation, not yet an AI-powered coding assistant. Semantic task understanding, approved edit application, verification orchestration, and model-provider integrations remain on the roadmap.
 
 ## Requirements
 
@@ -104,6 +104,15 @@ copilot --draft-plan "Improve status parsing" --relevant-limit 10 --json
 ```
 
 The draft contains generic inspect, design, and verify steps plus path-based candidate files. Review its assumptions and select real project checks before using it; no source files are read and no commands are executed.
+
+Preview a versioned edit proposal without changing files:
+
+```bash
+copilot --preview-edit edit-proposal.json
+copilot --preview-edit edit-proposal.json --json
+```
+
+Each edit includes a repository-relative path, the target file's expected SHA-256 digest, and replacement UTF-8 text. The preview rejects stale hashes and symlink targets, then emits a unified diff. The command never applies the proposal. See [docs/edit-proposal.schema.json](docs/edit-proposal.schema.json).
 
 List committed changes relative to a base branch or revision:
 
@@ -182,6 +191,7 @@ python -m unittest discover -s tests -v
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
 - [Task-plan schema](docs/task-plan.schema.json)
+- [Edit-proposal schema](docs/edit-proposal.schema.json)
 - [Contributing](CONTRIBUTING.md)
 
 ## License
