@@ -13,6 +13,7 @@ from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.plan import TaskPlanValidationError, load_task_plan
 from copilot.profile import detect_project_profile
+from copilot.relevance import rank_relevant_files
 from copilot.repository_context import inspect_repository_context
 from copilot.status import inspect_working_tree
 
@@ -32,6 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--diff-stat", action="store_true", help="show staged and unstaged diff statistics")
     parser.add_argument("--context", action="store_true", help="show branch, HEAD, and upstream divergence")
     parser.add_argument("--validate-plan", metavar="FILE", help="validate a versioned JSON task-plan document")
+    parser.add_argument("--relevant-files", metavar="TASK", help="rank repository paths against a task description")
+    parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths to report (1–100)")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -54,6 +57,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.status
             or args.diff_stat
             or args.context
+            or args.relevant_files is not None
+            or args.relevant_limit != 20
             or args.check
             or args.history is not None
             or args.max_files is not None
@@ -100,6 +105,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         repository_context = (
             inspect_repository_context(snapshot.root)
             if args.context or args.as_json
+            else None
+        )
+        relevant_files = (
+            rank_relevant_files(args.relevant_files, snapshot.files, limit=args.relevant_limit)
+            if args.relevant_files is not None
             else None
         )
         history = (
@@ -154,6 +164,15 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "ahead_count": repository_context.ahead_count,
                 "behind_count": repository_context.behind_count,
             }
+        if relevant_files is not None:
+            payload["relevant_files"] = [
+                {
+                    "path": match.path,
+                    "score": match.score,
+                    "matched_terms": list(match.matched_terms),
+                }
+                for match in relevant_files
+            ]
         if args.check:
             payload["check_passed"] = working_tree.is_clean
         if history is not None:
@@ -204,6 +223,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(diff_summary.staged or "  No staged content changes.")
         print("Unstaged:")
         print(diff_summary.unstaged or "  No unstaged content changes.")
+    if relevant_files is not None:
+        print("\nRelevant files:")
+        if relevant_files:
+            for match in relevant_files:
+                terms = ", ".join(match.matched_terms)
+                print(f"  {match.path} (score {match.score}; matched: {terms})")
+        else:
+            print("  No matching repository paths found.")
     if args.check:
         print(f"Clean-tree check: {'passed' if working_tree.is_clean else 'failed'}")
     if history is not None:
