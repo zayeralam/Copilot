@@ -16,7 +16,7 @@ The project is being developed in stages:
 
 ## Current functionality
 
-Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, and recent commit history.
+Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, and versioned task-plan validation.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
@@ -33,10 +33,10 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Can cap the number of paths emitted in a report.
 - Supports human-readable and JSON output.
 - Includes a schema version in JSON reports so automation can identify the report contract.
-- Provides `--check` for CI pipelines; it exits with code `0` for a clean working tree and `1` when changes are present.
-- Does not modify the working tree or Git refs.
+- Validates version 1 task plans with bounded steps, unique identifiers, repository-relative file paths, and explicit validation criteria.
+- Does not execute task-plan validation commands or modify the working tree or Git refs.
 
-This is a repository-understanding foundation, not yet an AI-powered coding assistant. Task planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
+This is a repository-understanding and plan-validation foundation, not yet an AI-powered coding assistant. Task generation, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
 
 ## Requirements
 
@@ -82,6 +82,15 @@ Show branch, HEAD, and upstream divergence:
 ```bash
 copilot --context
 ```
+
+Validate a versioned task plan without inspecting a repository:
+
+```bash
+copilot --validate-plan plan.json
+copilot --validate-plan plan.json --json
+```
+
+The task-plan schema is documented in [docs/task-plan.schema.json](docs/task-plan.schema.json). The validator checks structure and repository-relative paths only; it never runs commands listed in a plan.
 
 Show the five most recent commits, or choose a limit up to 100:
 
@@ -141,6 +150,7 @@ python -m unittest discover -s tests -v
 
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
+- [Task-plan schema](docs/task-plan.schema.json)
 - [Contributing](CONTRIBUTING.md)
 
 ## License
