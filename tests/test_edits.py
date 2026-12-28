@@ -168,11 +168,12 @@ class EditProposalTests(unittest.TestCase):
             output = StringIO()
             with redirect_stdout(output):
                 exit_code = main([str(root), "--preview-edit", str(proposal_path)])
+            unchanged_content = (root / "config.txt").read_text(encoding="utf-8")
 
         self.assertEqual(exit_code, 0)
         self.assertIn("--- a/config.txt", output.getvalue())
         self.assertIn("+new value", output.getvalue())
-        self.assertEqual((root / "config.txt").read_text(encoding="utf-8"), original)
+        self.assertEqual(unchanged_content, original)
 
     @unittest.skipUnless(shutil.which("git"), "Git is required for CLI integration tests")
     def test_cli_emits_json_edit_preview(self) -> None:
