@@ -13,6 +13,7 @@ from copilot.diff_summary import inspect_diff_summary
 from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.plan import TaskPlanValidationError, load_task_plan
+from copilot.plan_builder import build_task_plan_draft
 from copilot.profile import detect_project_profile
 from copilot.relevance import rank_relevant_files
 from copilot.repository_context import inspect_repository_context
@@ -34,8 +35,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--diff-stat", action="store_true", help="show staged and unstaged diff statistics")
     parser.add_argument("--context", action="store_true", help="show branch, HEAD, and upstream divergence")
     parser.add_argument("--validate-plan", metavar="FILE", help="validate a versioned JSON task-plan document")
+    parser.add_argument("--draft-plan", metavar="TASK", help="draft a reviewable plan from a task description and repository paths")
     parser.add_argument("--relevant-files", metavar="TASK", help="rank repository paths against a task description")
-    parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths to report (1–100)")
+    parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths or plan candidates (1–100)")
     parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
     parser.add_argument(
         "--check", action="store_true",
@@ -55,7 +57,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.validate_plan is not None:
         incompatible_options = (
-            args.profile
+            args.draft_plan is not None
+            or args.profile
             or args.status
             or args.diff_stat
             or args.context
@@ -87,6 +90,70 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"Steps: {len(plan.steps)}")
             for index, step in enumerate(plan.steps, start=1):
                 print(f"  {index}. {step.title} [{step.id}]")
+        return 0
+
+    if args.draft_plan is not None:
+        incompatible_options = (
+            args.validate_plan is not None
+            or args.profile
+            or args.status
+            or args.diff_stat
+            or args.context
+            or args.relevant_files is not None
+            or args.changed_files is not None
+            or args.check
+            or args.history is not None
+            or args.max_files is not None
+        )
+        if incompatible_options:
+            print(
+                "copilot: error: --draft-plan cannot be combined with other inspection options.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            snapshot = inspect_repository(args.path)
+            draft = build_task_plan_draft(
+                args.draft_plan,
+                snapshot.files,
+                candidate_limit=args.relevant_limit,
+            )
+        except (RepositoryInspectionError, ValueError) as exc:
+            print(f"copilot: error: {exc}", file=sys.stderr)
+            return 2
+
+        if args.as_json:
+            print(
+                json.dumps(
+                    {
+                        "plan": draft.plan.to_dict(),
+                        "candidates": [
+                            {
+                                "path": match.path,
+                                "score": match.score,
+                                "matched_terms": list(match.matched_terms),
+                            }
+                            for match in draft.candidates
+                        ],
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+        else:
+            print("Task plan draft")
+            print(f"Task: {draft.plan.task}")
+            print("Assumptions:")
+            for assumption in draft.plan.assumptions:
+                print(f"  - {assumption}")
+            print("Steps:")
+            for index, step in enumerate(draft.plan.steps, start=1):
+                print(f"  {index}. {step.title} [{step.id}]")
+                print(f"     {step.description}")
+                if step.files:
+                    print(f"     Candidate files: {', '.join(step.files)}")
+                for check in step.validation:
+                    print(f"     Review: {check}")
         return 0
 
     try:
