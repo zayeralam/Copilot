@@ -24,6 +24,7 @@ from copilot.refs import inspect_refs
 from copilot.repository_context import inspect_repository_context
 from copilot.status import inspect_working_tree
 from copilot.submodules import inspect_submodules
+from copilot.worktrees import inspect_worktrees
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -49,6 +50,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--commit-details", metavar="REV", help="inspect a commit object by revision, tag, or SHA")
     parser.add_argument("--conflicts", action="store_true", help="list unmerged paths and their index stages")
     parser.add_argument("--conflict-limit", type=int, default=100, metavar="N", help="maximum unmerged paths to report (1–500)")
+    parser.add_argument("--worktrees", action="store_true", help="list registered primary, linked, and detached worktrees")
+    parser.add_argument("--worktree-limit", type=int, default=100, metavar="N", help="maximum worktrees to report (1–500)")
     parser.add_argument("--refs", action="store_true", help="list local branches, remote branches, and tags")
     parser.add_argument("--refs-limit", type=int, default=100, metavar="N", help="maximum references to report (1–500)")
     parser.add_argument("--submodules", action="store_true", help="list indexed Git submodule entries without initializing them")
@@ -92,6 +95,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.commit_details is not None
             or args.conflicts
             or args.conflict_limit != 100
+            or args.worktrees
+            or args.worktree_limit != 100
         )
         if incompatible_options:
             print(
@@ -158,6 +163,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.commit_details is not None
             or args.conflicts
             or args.conflict_limit != 100
+            or args.worktrees
+            or args.worktree_limit != 100
             or args.path != "."
         )
         if incompatible_options:
@@ -203,6 +210,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.commit_details is not None
             or args.conflicts
             or args.conflict_limit != 100
+            or args.worktrees
+            or args.worktree_limit != 100
         )
         if incompatible_options:
             print(
@@ -264,6 +273,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError("--submodule-limit requires --submodules.")
         if not args.conflicts and args.conflict_limit != 100:
             raise ValueError("--conflict-limit requires --conflicts.")
+        if not args.worktrees and args.worktree_limit != 100:
+            raise ValueError("--worktree-limit requires --worktrees.")
 
         snapshot = inspect_repository(args.path)
         profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
@@ -300,6 +311,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         conflict_inventory = (
             inspect_conflicts(snapshot.root, limit=args.conflict_limit)
             if args.conflicts
+            else None
+        )
+        worktree_inventory = (
+            inspect_worktrees(snapshot.root, limit=args.worktree_limit)
+            if args.worktrees
             else None
         )
         refs_inventory = (
@@ -434,6 +450,27 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
                 for check in ignore_checks
             ]
+        if worktree_inventory is not None:
+            payload["worktrees"] = {
+                "total_count": worktree_inventory.total_count,
+                "displayed_count": len(worktree_inventory.worktrees),
+                "truncated": worktree_inventory.truncated,
+                "items": [
+                    {
+                        "path": worktree.path,
+                        "head_sha": worktree.head_sha,
+                        "branch": worktree.branch,
+                        "is_current": worktree.is_current,
+                        "is_detached": worktree.is_detached,
+                        "is_bare": worktree.is_bare,
+                        "is_locked": worktree.is_locked,
+                        "lock_reason": worktree.lock_reason,
+                        "is_prunable": worktree.is_prunable,
+                        "prune_reason": worktree.prune_reason,
+                    }
+                    for worktree in worktree_inventory.worktrees
+                ],
+            }
         if conflict_inventory is not None:
             payload["conflicts"] = {
                 "total_count": conflict_inventory.total_count,
@@ -585,6 +622,25 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  {check.path} — Ignored: {'yes' if check.ignored else 'no'}")
             if check.source is not None and check.line_number is not None:
                 print(f"    Rule: {check.source}:{check.line_number} ({check.pattern})")
+    if worktree_inventory is not None:
+        print(f"\nGit worktrees: {len(worktree_inventory.worktrees)} of {worktree_inventory.total_count}")
+        for worktree in worktree_inventory.worktrees:
+            state = "current" if worktree.is_current else "registered"
+            if worktree.is_detached:
+                state += ", detached"
+            if worktree.is_bare:
+                state += ", bare"
+            if worktree.is_locked:
+                state += f", locked: {worktree.lock_reason or 'no reason supplied'}"
+            if worktree.is_prunable:
+                state += f", prunable: {worktree.prune_reason or 'reason unavailable'}"
+            print(f"  {worktree.path} [{state}]")
+            if worktree.branch is not None:
+                print(f"    Branch: {worktree.branch}")
+            if worktree.head_sha is not None:
+                print(f"    HEAD: {worktree.head_sha}")
+        if worktree_inventory.truncated:
+            print(f"  ... {worktree_inventory.total_count - len(worktree_inventory.worktrees)} worktrees omitted")
     if conflict_inventory is not None:
         print(f"\nUnmerged paths: {len(conflict_inventory.conflicts)} of {conflict_inventory.total_count}")
         stage_names = {1: "base", 2: "ours", 3: "theirs"}
