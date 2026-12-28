@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, committed base-to-HEAD change reporting, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and versioned task-plan validation. Task-plan validation and path ranking are deterministic and do not execute listed commands. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, committed base-to-HEAD change reporting, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and versioned task-plan validation. Task-plan drafting and validation are deterministic and do not inspect source contents or execute listed commands. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, a bounded recent commit history, and committed changes relative to a supplied base revision. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --relevant-files option reports ranked path candidates for a task description.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, a bounded recent commit history, and committed changes relative to a supplied base revision. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --draft-plan mode creates a deterministic plan scaffold from repository paths.
 
 ### Repository inspector
 
@@ -29,6 +29,10 @@ The profiler infers likely languages from known source-file extensions and commo
 ### Task-to-path ranker
 
 The ranker tokenizes a task description and candidate repository paths. Filename token matches receive more weight than directory token matches; results are sorted deterministically and include matched terms and a numeric score. It does not read source files or use a model, so it is a transparent candidate-selection heuristic rather than semantic code search.
+
+### Deterministic task-plan builder
+
+The builder turns a task description and ranked candidate paths into a generic three-step plan scaffold: inspect candidates, design a focused change, and verify/review. It records assumptions that candidates came from path names only and that validation commands must be selected from the target repository's own configuration. It does not claim to understand source code, does not invent runnable test commands, and does not execute anything.
 
 ### Committed change inspector
 
@@ -62,7 +66,7 @@ The context builder will convert inspection results into compact, task-specific 
 
 ### Planner
 
-The planner will produce structured steps. Each step should identify its purpose, expected files, validation approach, and assumptions. A plan must be reviewable before edits begin.
+A future source-aware planner will improve on the generic deterministic scaffold by inspecting approved file contents, recording evidence for assumptions, and generating concrete validation criteria. Any such context collection must remain explicit and reviewable.
 
 ### Change engine
 
