@@ -31,6 +31,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Preserve both paths for Git rename and copy status records.
 - [x] Summarize staged and unstaged tracked-file changes separately.
 - [x] Report committed additions, modifications, deletions, and detected renames against a base revision.
+- [x] Inventory local branches, remote-tracking branches, and tags with bounded output and tracking metadata.
 - [x] Summarize a bounded number of recent commits.
 - [x] Add integration and unit tests for inventory, profile inference, status parsing, history parsing, and CLI output.
 - [x] Bound emitted file-path lists and report omitted-path counts.
