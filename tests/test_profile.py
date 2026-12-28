@@ -92,6 +92,48 @@ class ProjectProfileTests(unittest.TestCase):
             },
         )
 
+    def test_detects_additional_compiled_and_scripting_languages(self) -> None:
+        snapshot = self.make_snapshot(
+            "scripts/deploy.sh",
+            "scripts/profile.ps1",
+            "database/schema.sql",
+            "analytics/report.R",
+            "engine/main.scala",
+            "embedded/controller.lua",
+            "functional/Main.hs",
+            "mobile/App.kt",
+            "contracts/Token.sol",
+            "infra/main.tf",
+            "api/schema.graphql",
+            "systems/worker.erl",
+            "compiler/parser.ml",
+            "native/bridge.mm",
+            "web/app.clj",
+        )
+
+        profile = detect_project_profile(snapshot)
+
+        self.assertEqual(
+            set(profile.languages),
+            {
+                "Shell",
+                "PowerShell",
+                "SQL",
+                "R",
+                "Scala",
+                "Lua",
+                "Haskell",
+                "Kotlin",
+                "Solidity",
+                "Terraform",
+                "GraphQL",
+                "Erlang",
+                "OCaml",
+                "Objective-C++",
+                "Clojure",
+            },
+        )
+
     def test_ignores_unknown_extensions_and_directories(self) -> None:
         snapshot = self.make_snapshot("assets/logo.unknown", "docs/", "README.md")
 
