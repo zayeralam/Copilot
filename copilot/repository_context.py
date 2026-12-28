@@ -1,4 +1,4 @@
-"""Read-only Git branch, storage, worktree, and sparse-checkout context."""
+"""Read-only Git branch, storage, worktree, and partial-clone context."""
 
 from __future__ import annotations
 
@@ -25,6 +25,9 @@ class RepositoryContext:
     is_linked_worktree: bool
     sparse_checkout_enabled: bool
     sparse_index_enabled: bool
+    partial_clone_enabled: bool
+    partial_clone_remote: str | None
+    partial_clone_filter: str | None
 
     @property
     def is_detached(self) -> bool:
@@ -68,8 +71,26 @@ def _read_git_boolean_config(root: Path, key: str) -> bool:
     return value == "true"
 
 
+def _read_optional_git_config(root: Path, key: str) -> str | None:
+    result = _run_git(
+        ["git", "-C", str(root), "config", "--get", key],
+        timeout=10,
+    )
+    if result.returncode == 1:
+        return None
+    if result.returncode != 0:
+        detail = os.fsdecode(result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not inspect configuration {key}: {detail or 'unknown Git error'}"
+        )
+    value = os.fsdecode(result.stdout).strip()
+    if not value:
+        raise RepositoryInspectionError(f"Git returned an empty value for configuration {key}.")
+    return value
+
+
 def inspect_repository_context(repository_root: str | os.PathLike[str]) -> RepositoryContext:
-    """Read branch, storage, worktree, and sparse-checkout state without mutation."""
+    """Read branch, storage, worktree, and partial-clone state without mutation."""
     try:
         root = Path(repository_root).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -139,6 +160,17 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
     sparse_checkout_enabled = _read_git_boolean_config(root, "core.sparseCheckout")
     sparse_index_enabled = _read_git_boolean_config(root, "index.sparse")
 
+    partial_clone_remote = _read_optional_git_config(root, "extensions.partialClone")
+    partial_clone_enabled = (
+        partial_clone_remote is not None
+        and _read_git_boolean_config(root, f"remote.{partial_clone_remote}.promisor")
+    )
+    partial_clone_filter = (
+        _read_optional_git_config(root, f"remote.{partial_clone_remote}.partialclonefilter")
+        if partial_clone_remote is not None
+        else None
+    )
+
     upstream = None
     ahead_count = None
     behind_count = None
@@ -179,4 +211,7 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
         is_linked_worktree=is_linked_worktree,
         sparse_checkout_enabled=sparse_checkout_enabled,
         sparse_index_enabled=sparse_index_enabled,
+        partial_clone_enabled=partial_clone_enabled,
+        partial_clone_remote=partial_clone_remote,
+        partial_clone_filter=partial_clone_filter,
     )
