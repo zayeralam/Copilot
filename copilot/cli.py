@@ -305,6 +305,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "git_dir": repository_context.git_dir,
                 "common_git_dir": repository_context.common_git_dir,
                 "is_linked_worktree": repository_context.is_linked_worktree,
+                "sparse_checkout_enabled": repository_context.sparse_checkout_enabled,
+                "sparse_index_enabled": repository_context.sparse_index_enabled,
             }
         if relevant_files is not None:
             payload["relevant_files"] = [
@@ -356,6 +358,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Linked worktree: {'yes' if repository_context.is_linked_worktree else 'no'}")
         print(f"Git directory: {repository_context.git_dir}")
         print(f"Common Git directory: {repository_context.common_git_dir}")
+        print(f"Sparse checkout: {'enabled' if repository_context.sparse_checkout_enabled else 'disabled'}")
+        print(f"Sparse index: {'enabled' if repository_context.sparse_index_enabled else 'disabled'}")
         if repository_context.upstream is not None:
             print(f"Upstream: {repository_context.upstream}")
             print(
