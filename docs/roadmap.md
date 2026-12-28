@@ -36,6 +36,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Inventory indexed submodule gitlinks without initializing or fetching submodules.
 - [x] Explain ignore decisions with source files, line numbers, patterns, and negations.
 - [x] Summarize a bounded number of recent commits.
+- [x] Inspect raw commit objects, parent topology, identities, messages, and signature-header presence.
 - [x] Add integration and unit tests for inventory, profile inference, status parsing, history parsing, and CLI output.
 - [x] Bound emitted file-path lists and report omitted-path counts.
 - [ ] Stream very large inventories to reduce peak memory use.
