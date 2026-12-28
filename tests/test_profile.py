@@ -56,6 +56,42 @@ class ProjectProfileTests(unittest.TestCase):
         self.assertEqual(set(profile.languages), {"Python", "TypeScript", "C++", "Java"})
         self.assertEqual(profile.manifests, ())
 
+    def test_detects_languages_from_ecosystem_lockfiles_and_tool_configs(self) -> None:
+        snapshot = self.make_snapshot(
+            "python/uv.lock",
+            "python/requirements-dev.txt",
+            "frontend/pnpm-lock.yaml",
+            "frontend/bun.lock",
+            "frontend/deno.json",
+            "rust/Cargo.lock",
+            "go/go.sum",
+            "java/settings.gradle.kts",
+            "ruby/Gemfile.lock",
+            "php/composer.lock",
+        )
+
+        profile = detect_project_profile(snapshot)
+
+        self.assertEqual(
+            set(profile.languages),
+            {"Python", "JavaScript", "TypeScript", "Rust", "Go", "Kotlin", "Ruby", "PHP"},
+        )
+        self.assertEqual(
+            set(profile.manifests),
+            {
+                "uv.lock",
+                "requirements-dev.txt",
+                "pnpm-lock.yaml",
+                "bun.lock",
+                "deno.json",
+                "cargo.lock",
+                "go.sum",
+                "settings.gradle.kts",
+                "gemfile.lock",
+                "composer.lock",
+            },
+        )
+
     def test_ignores_unknown_extensions_and_directories(self) -> None:
         snapshot = self.make_snapshot("assets/logo.unknown", "docs/", "README.md")
 

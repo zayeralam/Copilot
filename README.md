@@ -22,7 +22,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Lists tracked files and non-ignored untracked files.
 - Preserves unusual path characters, including tabs, newlines, Unicode, and literal backslashes on POSIX.
 - Respects Git's standard ignore rules.
-- Infers common languages and project manifests from file names and extensions without opening project files.
+- Infers common languages from source extensions and common manifests, lockfiles, and tool configuration filenames.
 - Reports the current branch, full HEAD commit SHA, configured upstream, and ahead/behind counts.
 - Handles detached-HEAD and unborn-branch states explicitly.
 - Reports staged, unstaged, untracked, and conflicted path counts.

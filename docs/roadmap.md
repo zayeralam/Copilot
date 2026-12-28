@@ -14,8 +14,8 @@ This roadmap tracks intended work. An item is complete only when the implementat
 
 - [x] Detect repository root from a directory inside a Git worktree.
 - [x] Respect Git's standard ignore rules when listing untracked paths.
-- [x] Identify common languages from file extensions.
-- [x] Identify common project manifests by file name.
+- [x] Identify common languages from source extensions and ecosystem manifests.
+- [x] Recognize common lockfiles and tool configuration files for project profiling.
 - [x] Produce a tracked and non-ignored untracked path inventory.
 - [x] Preserve unusual Git path characters, including tabs, newlines, Unicode, and POSIX backslashes.
 - [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
