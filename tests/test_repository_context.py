@@ -57,6 +57,9 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertEqual(context.git_dir, context.common_git_dir)
         self.assertFalse(context.sparse_checkout_enabled)
         self.assertFalse(context.sparse_index_enabled)
+        self.assertFalse(context.partial_clone_enabled)
+        self.assertIsNone(context.partial_clone_remote)
+        self.assertIsNone(context.partial_clone_filter)
 
     def test_reports_detached_head_without_branch_name(self) -> None:
         expected_head = self.run_git("rev-parse", "HEAD")
@@ -120,6 +123,25 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertNotEqual(context.git_dir, context.common_git_dir)
         self.assertEqual(Path(context.common_git_dir), (self.root / ".git").resolve())
 
+    def test_reports_partial_clone_remote_and_filter(self) -> None:
+        with tempfile.TemporaryDirectory() as source_directory, tempfile.TemporaryDirectory() as bare_directory, tempfile.TemporaryDirectory() as partial_directory:
+            source = Path(source_directory)
+            subprocess.run(["git", "-C", str(source), "init", "--quiet"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "config", "user.name", "Source"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "config", "user.email", "source@example.invalid"], check=True, capture_output=True, timeout=10)
+            (source / "source.txt").write_text("partial clone fixture\\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(source), "add", "."], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "commit", "--quiet", "-m", "partial clone fixture"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "clone", "--quiet", "--bare", source_directory, bare_directory], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "--git-dir", bare_directory, "config", "uploadpack.allowFilter", "true"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", f"file://{bare_directory}", partial_directory], check=True, capture_output=True, timeout=20)
+
+            context = inspect_repository_context(partial_directory)
+
+        self.assertTrue(context.partial_clone_enabled)
+        self.assertEqual(context.partial_clone_remote, "origin")
+        self.assertEqual(context.partial_clone_filter, "blob:none")
+
     def test_reports_sparse_checkout_and_sparse_index(self) -> None:
         (self.root / "dir-a").mkdir()
         (self.root / "dir-b").mkdir()
@@ -181,6 +203,9 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertEqual(context["git_dir"], context["common_git_dir"])
         self.assertFalse(context["sparse_checkout_enabled"])
         self.assertFalse(context["sparse_index_enabled"])
+        self.assertFalse(context["partial_clone_enabled"])
+        self.assertIsNone(context["partial_clone_remote"])
+        self.assertIsNone(context["partial_clone_filter"])
 
     def test_context_option_prints_branch_and_head(self) -> None:
         output = StringIO()
@@ -196,6 +221,7 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIn("Linked worktree: no", output.getvalue())
         self.assertIn("Sparse checkout: disabled", output.getvalue())
         self.assertIn("Sparse index: disabled", output.getvalue())
+        self.assertIn("Partial clone: disabled", output.getvalue())
 
 
 if __name__ == "__main__":
