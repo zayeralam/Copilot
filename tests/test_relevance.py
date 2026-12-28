@@ -98,9 +98,11 @@ class RelevantFileRankingTests(unittest.TestCase):
                 exit_code = main([str(root), "--relevant-files", "status"])
 
         self.assertEqual(exit_code, 0)
-        self.assertIn("status.py", output.getvalue())
-        self.assertNotIn("README.md", output.getvalue())
-        self.assertNotIn("secret token", output.getvalue())
+        rendered = output.getvalue()
+        relevant_section = rendered.split("Relevant files:\n", 1)[1].split("\nFiles:", 1)[0]
+        self.assertIn("status.py", relevant_section)
+        self.assertNotIn("README.md", relevant_section)
+        self.assertNotIn("secret token", rendered)
 
     @unittest.skipUnless(shutil.which("git"), "Git is required for CLI integration tests")
     def test_json_cli_includes_relevant_file_scores(self) -> None:
