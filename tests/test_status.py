@@ -3,6 +3,7 @@
 from contextlib import redirect_stdout
 from io import StringIO
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -164,6 +165,20 @@ class WorkingTreeStatusTests(unittest.TestCase):
         self.assertIn("Diff statistics:", output.getvalue())
         self.assertIn("Unstaged:", output.getvalue())
         self.assertIn("tracked.txt", output.getvalue())
+
+    def test_status_preserves_special_path_characters(self) -> None:
+        names = ["tab\tname.txt", "line\nbreak.txt", "unicode-雪.txt"]
+        if os.name != "nt":
+            names.append("literal\\backslash.txt")
+        for name in names:
+            (self.root / name).write_text("special path\n", encoding="utf-8")
+
+        status = inspect_working_tree(self.root)
+
+        self.assertEqual(status.untracked_count, len(names))
+        for name in names:
+            with self.subTest(name=name):
+                self.assertIn(("??", name), {(entry.status, entry.path) for entry in status.entries})
 
 
 if __name__ == "__main__":

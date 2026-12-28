@@ -20,7 +20,7 @@ The Python CLI accepts a repository path and prints a human-readable or JSON rep
 
 ### Repository inspector
 
-The inspector uses Git's read-only commands to discover the repository root and list tracked plus non-ignored untracked paths. It does not alter the working tree. Git commands are invoked with argument arrays rather than through a shell and have execution timeouts.
+The inspector uses Git's read-only commands to discover the repository root and list tracked plus non-ignored untracked paths. It preserves path strings as decoded from Git's NUL-delimited output, including literal backslashes on POSIX and tabs, newlines, and Unicode. It does not alter the working tree. Git commands are invoked with argument arrays rather than through a shell and have execution timeouts.
 
 ### Project profiler
 
@@ -32,7 +32,7 @@ The context inspector reads the symbolic branch name and full HEAD object ID ind
 
 ### Working-tree status inspector
 
-The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. Rename and copy records preserve both the destination path and original path. The parser consumes the extra NUL-delimited source-path record instead of treating it as an independent status entry. Paths are not split on whitespace, and inspection does not modify the working tree.
+The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. Rename and copy records preserve both the destination path and original path. The parser consumes the extra NUL-delimited source-path record instead of treating it as an independent status entry. It preserves unusual path characters instead of rewriting literal backslashes. Paths are not split on whitespace, and inspection does not modify the working tree.
 
 ### Diff summary inspector
 
