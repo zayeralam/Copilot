@@ -72,7 +72,7 @@ def inspect_ignore_rules(
             "check-ignore",
             "--verbose",
             "--non-matching",
-            "--null",
+            "-z",
             "--stdin",
         ],
         timeout=15,
