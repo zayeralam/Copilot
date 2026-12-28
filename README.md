@@ -28,6 +28,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Reports the current branch, full HEAD commit SHA, configured upstream, and ahead/behind counts.
 - Reports whether the repository is shallow and whether Git uses SHA-1 or SHA-256 object IDs.
 - Identifies linked worktrees and reports their per-worktree Git directory and shared common Git directory.
+- Inventories all registered worktrees, including detached, locked, and prunable states.
 - Detects sparse-checkout and sparse-index configuration so partial working-tree layouts are visible in reports.
 - Detects partial clones and reports their promisor remote and configured object filter.
 - Handles detached-HEAD and unborn-branch states explicitly.
@@ -97,6 +98,15 @@ Show branch, HEAD, upstream divergence, shallow-clone state, object format, link
 ```bash
 copilot --context
 ```
+
+List all registered worktrees, including detached and locked entries:
+
+```bash
+copilot --worktrees
+copilot --worktrees --worktree-limit 25 --json
+```
+
+This uses Git worktree metadata only; it does not prune, lock, unlock, or check out worktrees.
 
 Rank likely file paths for a task using repository path names only:
 
