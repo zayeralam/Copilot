@@ -23,6 +23,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Respects Git's standard ignore rules.
 - Infers common languages and project manifests from file names and extensions without opening project files.
 - Reports staged, unstaged, untracked, and conflicted path counts.
+- Preserves both source and destination paths for Git rename/copy status records.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Supports human-readable and JSON output.

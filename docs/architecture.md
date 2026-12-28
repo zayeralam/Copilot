@@ -28,7 +28,7 @@ The profiler infers likely languages and common project manifests from file name
 
 ### Working-tree status inspector
 
-The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. It handles paths without relying on whitespace splitting and does not modify the working tree.
+The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. Rename and copy records preserve both the destination path and original path. The parser consumes the extra NUL-delimited source-path record instead of treating it as an independent status entry. Paths are not split on whitespace, and inspection does not modify the working tree.
 
 ### Recent history inspector
 
