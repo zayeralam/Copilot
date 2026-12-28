@@ -34,6 +34,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Preserves both source and destination paths for Git rename/copy status records.
 - Summarizes staged and unstaged textual changes separately using Git's diff-stat output.
 - Lists committed additions, modifications, deletions, and renames between a base revision and HEAD.
+- Inventories local branches, remote-tracking branches, and tags with object IDs, current-branch markers, and upstream divergence where available.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
@@ -126,6 +127,15 @@ copilot --changed-files origin/main --json
 ```
 
 The report includes change status and preserves the original path for detected renames. It compares committed history only; uncommitted working-tree changes are reported separately by --status and --diff-stat.
+
+List local branches, remote-tracking branches, and tags:
+
+```bash
+copilot --refs
+copilot --refs --refs-limit 50 --json
+```
+
+Reference output is bounded and reports the total number of refs when truncated. It does not fetch, update, or switch refs.
 
 Validate a versioned task plan without inspecting a repository:
 
