@@ -1,4 +1,4 @@
-"""Read-only Git branch, storage, and HEAD context."""
+"""Read-only Git branch, storage, and worktree context."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from copilot.inspector import RepositoryInspectionError, _run_git
 
 @dataclass(frozen=True, slots=True)
 class RepositoryContext:
-    """Current branch, commit, storage format, and optional upstream divergence."""
+    """Current branch, commit, storage format, and Git directory topology."""
 
     branch: str | None
     head_sha: str | None
@@ -20,14 +20,36 @@ class RepositoryContext:
     behind_count: int | None
     is_shallow: bool
     object_format: str
+    git_dir: str
+    common_git_dir: str
+    is_linked_worktree: bool
 
     @property
     def is_detached(self) -> bool:
         return self.branch is None and self.head_sha is not None
 
 
+def _resolve_git_directory(root: Path, option: str) -> Path:
+    result = _run_git(
+        ["git", "-C", str(root), "rev-parse", option],
+        timeout=10,
+    )
+    if result.returncode != 0:
+        detail = os.fsdecode(result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not inspect {option}: {detail or 'unknown Git error'}"
+        )
+    value = Path(os.fsdecode(result.stdout).strip())
+    if not value.is_absolute():
+        value = root / value
+    try:
+        return value.resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise RepositoryInspectionError(f"Git returned an invalid path for {option}.") from exc
+
+
 def inspect_repository_context(repository_root: str | os.PathLike[str]) -> RepositoryContext:
-    """Read branch, storage format, and upstream state without changing Git state."""
+    """Read branch, storage, and worktree state without changing Git state."""
     try:
         root = Path(repository_root).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -90,6 +112,10 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
     if object_format not in {"sha1", "sha256"}:
         raise RepositoryInspectionError(f"Git returned an unsupported object format: {object_format}")
 
+    git_dir = _resolve_git_directory(root, "--git-dir")
+    common_git_dir = _resolve_git_directory(root, "--git-common-dir")
+    is_linked_worktree = git_dir != common_git_dir
+
     upstream = None
     ahead_count = None
     behind_count = None
@@ -125,4 +151,7 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
         behind_count=behind_count,
         is_shallow=is_shallow,
         object_format=object_format,
+        git_dir=str(git_dir),
+        common_git_dir=str(common_git_dir),
+        is_linked_worktree=is_linked_worktree,
     )
