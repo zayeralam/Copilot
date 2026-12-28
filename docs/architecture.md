@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from source extensions and common manifests/lockfiles, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -24,7 +24,7 @@ The inspector uses Git's read-only commands to discover the repository root and 
 
 ### Project profiler
 
-The profiler infers likely languages from known source-file extensions and common manifest, lockfile, and tool-configuration basenames. It does not open or parse project files, execute build tools, or make network requests. Results are path-based signals, not a guarantee that every detected language is actively used.
+The profiler infers likely languages from known source-file extensions and common manifest, lockfile, and tool-configuration basenames. Its extension map covers compiled languages, scripting languages, data/query languages, and infrastructure definitions. It does not open or parse project files, execute build tools, or make network requests. Results are path-based signals, not a guarantee that every detected language is actively used.
 
 ### Repository context inspector
 
