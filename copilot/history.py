@@ -37,6 +37,22 @@ def inspect_recent_commits(
     if not root.is_dir():
         raise RepositoryInspectionError(f"Repository path is not a directory: {root}")
 
+    head_result = _run_git(
+        ["git", "-C", str(root), "rev-parse", "--verify", "HEAD"],
+        timeout=10,
+    )
+    if head_result.returncode != 0:
+        worktree_result = _run_git(
+            ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
+            timeout=10,
+        )
+        if worktree_result.returncode == 0 and worktree_result.stdout.strip() == b"true":
+            return ()
+        detail = os.fsdecode(head_result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not verify repository history: {detail or 'unknown Git error'}"
+        )
+
     result = _run_git(
         [
             "git",
