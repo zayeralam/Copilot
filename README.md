@@ -16,15 +16,16 @@ The project is being developed in stages:
 
 ## Current functionality
 
-The first working component is a read-only Git repository inventory.
+Copilot currently provides a read-only Git repository inventory and path-based project profile.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
 - Respects Git's standard ignore rules.
+- Infers common languages and project manifests from file names and extensions without opening project files.
 - Supports human-readable and JSON output.
-- Does not read file contents or modify the working tree.
+- Does not read repository file contents or modify the working tree.
 
-This is a repository-inspection foundation, not yet an AI-powered coding assistant. Planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
+This is a repository-understanding foundation, not yet an AI-powered coding assistant. Task planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
 
 ## Requirements
 
@@ -53,7 +54,13 @@ Inspect another repository:
 copilot /path/to/repository
 ```
 
-Print machine-readable JSON:
+Include a language and manifest summary:
+
+```bash
+copilot --profile
+```
+
+Print machine-readable JSON (the profile is included):
 
 ```bash
 copilot --json
@@ -62,7 +69,7 @@ copilot --json
 The module entry point is also available:
 
 ```bash
-python -m copilot --json .
+python -m copilot --profile .
 ```
 
 ## Run tests
