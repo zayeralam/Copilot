@@ -109,7 +109,7 @@ def inspect_repository(path: str | os.PathLike[str] = ".") -> RepositorySnapshot
         )
 
     raw_paths = [item for item in listing_result.stdout.split(b"\0") if item]
-    decoded_paths = [os.fsdecode(item).replace("\\", "/") for item in raw_paths]
+    decoded_paths = [os.fsdecode(item) for item in raw_paths]
     unique_paths = tuple(sorted(set(decoded_paths), key=str.casefold))
     tracked_paths = {item for item in tracked_result.stdout.split(b"\0") if item}
 
