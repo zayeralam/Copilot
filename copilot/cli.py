@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 from copilot import __version__
 from copilot.changes import inspect_changed_files
+from copilot.commit_details import inspect_commit_details
 from copilot.diff_summary import inspect_diff_summary
 from copilot.edits import EditProposalError, load_edit_proposal, preview_edit_proposal
 from copilot.history import inspect_recent_commits
@@ -44,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--relevant-files", metavar="TASK", help="rank repository paths against a task description")
     parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths or plan candidates (1–100)")
     parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
+    parser.add_argument("--commit-details", metavar="REV", help="inspect a commit object by revision, tag, or SHA")
     parser.add_argument("--refs", action="store_true", help="list local branches, remote branches, and tags")
     parser.add_argument("--refs-limit", type=int, default=100, metavar="N", help="maximum references to report (1–500)")
     parser.add_argument("--submodules", action="store_true", help="list indexed Git submodule entries without initializing them")
@@ -84,6 +86,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.submodules
             or args.submodule_limit != 100
             or args.explain_ignore is not None
+            or args.commit_details is not None
         )
         if incompatible_options:
             print(
@@ -147,6 +150,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.submodules
             or args.submodule_limit != 100
             or args.explain_ignore is not None
+            or args.commit_details is not None
             or args.path != "."
         )
         if incompatible_options:
@@ -189,6 +193,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.submodules
             or args.submodule_limit != 100
             or args.explain_ignore is not None
+            or args.commit_details is not None
         )
         if incompatible_options:
             print(
@@ -274,6 +279,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         change_set = (
             inspect_changed_files(snapshot.root, args.changed_files)
             if args.changed_files is not None
+            else None
+        )
+        commit_details = (
+            inspect_commit_details(snapshot.root, args.commit_details)
+            if args.commit_details is not None
             else None
         )
         refs_inventory = (
@@ -403,6 +413,28 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
                 for check in ignore_checks
             ]
+        if commit_details is not None:
+            payload["commit_details"] = {
+                "sha": commit_details.sha,
+                "tree_sha": commit_details.tree_sha,
+                "parents": list(commit_details.parents),
+                "author": {
+                    "name": commit_details.author.name,
+                    "email": commit_details.author.email,
+                    "timestamp": commit_details.author.timestamp,
+                    "timezone": commit_details.author.timezone,
+                },
+                "committer": {
+                    "name": commit_details.committer.name,
+                    "email": commit_details.committer.email,
+                    "timestamp": commit_details.committer.timestamp,
+                    "timezone": commit_details.committer.timezone,
+                },
+                "subject": commit_details.subject,
+                "body": commit_details.body,
+                "signature_present": commit_details.signature_present,
+                "is_merge_commit": commit_details.is_merge_commit,
+            }
         if change_set is not None:
             payload["changed_files"] = {
                 "base_ref": change_set.base_ref,
@@ -508,6 +540,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  {check.path} — Ignored: {'yes' if check.ignored else 'no'}")
             if check.source is not None and check.line_number is not None:
                 print(f"    Rule: {check.source}:{check.line_number} ({check.pattern})")
+    if commit_details is not None:
+        print("\nCommit details:")
+        print(f"  SHA: {commit_details.sha}")
+        print(f"  Tree: {commit_details.tree_sha}")
+        print(f"  Parents: {', '.join(commit_details.parents) if commit_details.parents else 'none'}")
+        print(f"  Merge commit: {'yes' if commit_details.is_merge_commit else 'no'}")
+        print(f"  Author: {commit_details.author.name} <{commit_details.author.email}>")
+        print(f"  Committer: {commit_details.committer.name} <{commit_details.committer.email}>")
+        print(f"  Signature present: {'yes' if commit_details.signature_present else 'no'}")
+        print(f"  Subject: {commit_details.subject}")
+        if commit_details.body:
+            print(f"  Body: {commit_details.body}")
     if change_set is not None:
         print(f"\nCommitted changes from {change_set.base_ref}:")
         if change_set.files:
