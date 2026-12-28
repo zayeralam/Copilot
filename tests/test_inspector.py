@@ -5,6 +5,7 @@ from __future__ import annotations
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -52,6 +53,19 @@ class RepositoryInspectorTests(unittest.TestCase):
         self.assertEqual(snapshot.untracked_count, 1)
         self.assertEqual(set(snapshot.files), {".gitignore", "tracked.txt", "untracked.txt"})
         self.assertNotIn("ignored.log", snapshot.files)
+
+    def test_inventory_preserves_special_path_characters(self) -> None:
+        names = ["tab\tname.txt", "line\nbreak.txt", "unicode-雪.txt"]
+        if os.name != "nt":
+            names.append("literal\\backslash.txt")
+        for name in names:
+            (self.root / name).write_text("special path\n", encoding="utf-8")
+
+        snapshot = inspect_repository(self.root)
+
+        for name in names:
+            with self.subTest(name=name):
+                self.assertIn(name, snapshot.files)
 
     def test_directory_inside_repository_resolves_to_repository_root(self) -> None:
         nested = self.root / "nested"
