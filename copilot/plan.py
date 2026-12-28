@@ -164,7 +164,7 @@ def validate_task_plan(payload: Any) -> TaskPlan:
         step_id = _require_string(raw_step["id"], f"{field}.id", max_length=64)
         if not _STEP_ID_PATTERN.fullmatch(step_id):
             raise TaskPlanValidationError(
-                f"{field}.id must use lowercase letters, digits, dots, underscores, or hyphens."
+                f"{field}.id has an invalid step id; use lowercase letters, digits, dots, underscores, or hyphens."
             )
         if step_id in seen_ids:
             raise TaskPlanValidationError(f"Duplicate task-plan step id: {step_id}")
