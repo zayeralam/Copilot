@@ -2,7 +2,7 @@
 
 Thank you for considering a contribution to Copilot.
 
-Copilot is at the foundation stage. The immediate priority is to establish reliable repository-inspection and change-safety behaviour before adding model integrations or broad automation.
+Copilot currently provides a read-only Git repository inventory. The next priority is to improve repository understanding and validation before adding edit automation or model integrations.
 
 ## Before starting
 
@@ -10,6 +10,29 @@ Copilot is at the foundation stage. The immediate priority is to establish relia
 2. Check existing issues and pull requests for related work.
 3. For substantial changes, describe the problem and proposed approach before implementation.
 4. Keep pull requests focused on one behaviour or closely related set of behaviours.
+
+## Development setup
+
+- Python 3.11 or newer
+- Git available on PATH
+
+Install the package in editable mode:
+
+```bash
+python -m pip install -e .
+```
+
+Run the tests:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+Run the CLI from the source tree:
+
+```bash
+python -m copilot --json .
+```
 
 ## Engineering expectations
 
@@ -39,4 +62,4 @@ Copilot is at the foundation stage. The immediate priority is to establish relia
 
 ## Current project status
 
-The repository does not yet have a selected implementation language or executable application. Contributions that clarify requirements, compare implementation approaches, or improve the foundation documents are welcome. Do not describe planned features as implemented.
+The initial implementation is a Python 3.11+ command-line repository inventory. Task planning, approved edit proposals, verification orchestration, and model-provider integrations are not implemented yet. Do not describe planned features as implemented.
