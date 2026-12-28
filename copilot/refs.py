@@ -108,8 +108,8 @@ def inspect_refs(
         else:
             kind = "other"
 
-        ahead_count = None
-        behind_count = None
+        ahead_count = 0 if upstream and "[gone]" not in tracking else None
+        behind_count = 0 if upstream and "[gone]" not in tracking else None
         for direction, count in _TRACK_COUNT_PATTERN.findall(tracking):
             if direction == "ahead":
                 ahead_count = int(count)
