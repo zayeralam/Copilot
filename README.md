@@ -35,6 +35,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Summarizes staged and unstaged textual changes separately using Git's diff-stat output.
 - Lists committed additions, modifications, deletions, and renames between a base revision and HEAD.
 - Inventories local branches, remote-tracking branches, and tags with object IDs, current-branch markers, and upstream divergence where available.
+- Lists indexed submodule gitlinks with their recorded commit IDs without initializing or updating submodules.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
@@ -136,6 +137,15 @@ copilot --refs --refs-limit 50 --json
 ```
 
 Reference output is bounded and reports the total number of refs when truncated. It does not fetch, update, or switch refs.
+
+Inspect submodule gitlinks recorded in the index:
+
+```bash
+copilot --submodules
+copilot --submodules --submodule-limit 25 --json
+```
+
+This reports the committed gitlink path, object ID, and index stage. It does not initialize submodules, fetch their repositories, or inspect their contents.
 
 Validate a versioned task plan without inspecting a repository:
 
