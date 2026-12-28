@@ -38,8 +38,10 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Validate task-plan structure, identifiers, field bounds, and repository-relative paths.
 - [x] Reject duplicate JSON keys and malformed or unsupported plan documents.
 - [x] Rank candidate repository paths from a task description using deterministic filename/directory token matching.
-- [ ] Record assumptions and unresolved questions during plan generation.
-- [ ] Present generated ordered steps with validation criteria.
+- [x] Draft a generic ordered plan with explicit assumptions and review criteria.
+- [x] Handle tasks with no matching paths without inventing file candidates.
+- [ ] Inspect approved source contents to produce evidence-backed implementation steps.
+- [ ] Generate repository-specific validation commands from trusted project configuration.
 - [ ] Test ambiguous task descriptions and incomplete generated plans.
 
 ## Phase 3 — Reviewable edits
