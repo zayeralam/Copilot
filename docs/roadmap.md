@@ -46,10 +46,11 @@ This roadmap tracks intended work. An item is complete only when the implementat
 
 ## Phase 3 — Reviewable edits
 
-- [ ] Define an edit proposal format.
-- [ ] Detect files changed after context collection.
+- [x] Define and publish a versioned edit proposal format.
+- [x] Detect stale target files using expected SHA-256 fingerprints before preview.
 - [ ] Apply approved edits without replacing unrelated work.
-- [ ] Produce a unified diff before acceptance.
+- [x] Produce unified diff previews before acceptance.
+- [x] Reject unsafe paths, symlink targets, non-UTF-8 files, and oversized preview targets.
 - [ ] Test conflict and interrupted-write handling.
 
 ## Phase 4 — Verification

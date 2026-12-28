@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from copilot import __version__
 from copilot.changes import inspect_changed_files
 from copilot.diff_summary import inspect_diff_summary
+from copilot.edits import EditProposalError, load_edit_proposal, preview_edit_proposal
 from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.plan import TaskPlanValidationError, load_task_plan
@@ -36,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--context", action="store_true", help="show branch, HEAD, and upstream divergence")
     parser.add_argument("--validate-plan", metavar="FILE", help="validate a versioned JSON task-plan document")
     parser.add_argument("--draft-plan", metavar="TASK", help="draft a reviewable plan from a task description and repository paths")
+    parser.add_argument("--preview-edit", metavar="FILE", help="preview a versioned edit proposal without modifying files")
     parser.add_argument("--relevant-files", metavar="TASK", help="rank repository paths against a task description")
     parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths or plan candidates (1–100)")
     parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
@@ -54,6 +56,65 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.preview_edit is not None:
+        incompatible_options = (
+            args.validate_plan is not None
+            or args.draft_plan is not None
+            or args.profile
+            or args.status
+            or args.diff_stat
+            or args.context
+            or args.relevant_files is not None
+            or args.relevant_limit != 20
+            or args.changed_files is not None
+            or args.check
+            or args.history is not None
+            or args.max_files is not None
+        )
+        if incompatible_options:
+            print(
+                "copilot: error: --preview-edit cannot be combined with other inspection options.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            snapshot = inspect_repository(args.path)
+            proposal = load_edit_proposal(args.preview_edit)
+            previews = preview_edit_proposal(snapshot.root, proposal)
+        except (EditProposalError, RepositoryInspectionError) as exc:
+            print(f"copilot: edit preview failed: {exc}", file=sys.stderr)
+            return 2
+
+        if args.as_json:
+            print(
+                json.dumps(
+                    {
+                        "description": proposal.description,
+                        "has_changes": any(preview.has_changes for preview in previews),
+                        "previews": [
+                            {
+                                "path": preview.path,
+                                "expected_sha256": preview.expected_sha256,
+                                "actual_sha256": preview.actual_sha256,
+                                "diff": preview.diff,
+                            }
+                            for preview in previews
+                        ],
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                )
+            )
+        else:
+            print(f"Edit proposal: {proposal.description}")
+            for preview in previews:
+                if preview.diff:
+                    print(preview.diff, end="" if preview.diff.endswith("\n") else "\n")
+                else:
+                    print(f"No content changes: {preview.path}")
+            print("Preview only. No repository files were modified.")
+        return 0
 
     if args.validate_plan is not None:
         incompatible_options = (
@@ -95,6 +156,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.draft_plan is not None:
         incompatible_options = (
             args.validate_plan is not None
+            or args.preview_edit is not None
             or args.profile
             or args.status
             or args.diff_stat
