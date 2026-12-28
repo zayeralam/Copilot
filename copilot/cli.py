@@ -29,7 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", action="store_true", help="infer languages and manifests from file paths")
     parser.add_argument("--status", action="store_true", help="include staged, unstaged, untracked, and conflicted path counts")
     parser.add_argument("--diff-stat", action="store_true", help="show staged and unstaged diff statistics")
-    parser.add_argument("--context", action="store_true", help="show the current branch and HEAD commit")
+    parser.add_argument("--context", action="store_true", help="show branch, HEAD, and upstream divergence")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -115,6 +115,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "branch": repository_context.branch,
                 "head_sha": repository_context.head_sha,
                 "is_detached": repository_context.is_detached,
+                "upstream": repository_context.upstream,
+                "ahead_count": repository_context.ahead_count,
+                "behind_count": repository_context.behind_count,
             }
         if args.check:
             payload["check_passed"] = working_tree.is_clean
@@ -138,6 +141,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     if repository_context is not None:
         print(f"Branch: {repository_context.branch or 'detached HEAD'}")
         print(f"HEAD: {repository_context.head_sha or 'No commits yet'}")
+        if repository_context.upstream is not None:
+            print(f"Upstream: {repository_context.upstream}")
+            print(
+                f"Divergence: {repository_context.ahead_count} ahead, "
+                f"{repository_context.behind_count} behind"
+            )
+        else:
+            print("Upstream: not configured")
     if working_tree is not None:
         print(f"Working tree clean: {'yes' if working_tree.is_clean else 'no'}")
         print(
