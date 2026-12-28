@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling, repository branch/HEAD context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version.
 
 ### Repository inspector
 
@@ -28,7 +28,7 @@ The profiler infers likely languages and common project manifests from file name
 
 ### Repository context inspector
 
-The context inspector reads the symbolic branch name and full HEAD object ID independently. Detached HEAD is represented with a null branch and a populated commit ID; an unborn branch is represented with a branch name and a null commit ID. It does not check out revisions or update refs.
+The context inspector reads the symbolic branch name and full HEAD object ID independently. Detached HEAD is represented with a null branch and a populated commit ID; an unborn branch is represented with a branch name and a null commit ID. When an upstream is configured, it reports the upstream ref and counts commits unique to the local branch and upstream. Missing upstream configuration is represented with null divergence fields. It does not check out revisions or update refs.
 
 ### Working-tree status inspector
 

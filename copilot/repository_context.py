@@ -1,4 +1,4 @@
-"""Read-only Git branch and HEAD context."""
+"""Read-only Git branch, upstream, and HEAD context."""
 
 from __future__ import annotations
 
@@ -11,10 +11,13 @@ from copilot.inspector import RepositoryInspectionError, _run_git
 
 @dataclass(frozen=True, slots=True)
 class RepositoryContext:
-    """Current branch name and commit, when the repository has a commit."""
+    """Current branch, commit, and optional upstream divergence."""
 
     branch: str | None
     head_sha: str | None
+    upstream: str | None
+    ahead_count: int | None
+    behind_count: int | None
 
     @property
     def is_detached(self) -> bool:
@@ -22,7 +25,7 @@ class RepositoryContext:
 
 
 def inspect_repository_context(repository_root: str | os.PathLike[str]) -> RepositoryContext:
-    """Read the current branch and HEAD without checking out or changing refs."""
+    """Read branch and upstream state without checking out or changing refs."""
     try:
         root = Path(repository_root).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -58,4 +61,37 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
             f"Git could not inspect HEAD: {detail or 'unknown Git error'}"
         )
 
-    return RepositoryContext(branch=branch, head_sha=head_sha)
+    upstream = None
+    ahead_count = None
+    behind_count = None
+    if branch is not None and head_sha is not None:
+        upstream_result = _run_git(
+            ["git", "-C", str(root), "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"],
+            timeout=10,
+        )
+        if upstream_result.returncode == 0:
+            upstream = os.fsdecode(upstream_result.stdout).strip()
+            divergence_result = _run_git(
+                ["git", "-C", str(root), "rev-list", "--left-right", "--count", f"HEAD...{upstream}"],
+                timeout=20,
+            )
+            if divergence_result.returncode != 0:
+                detail = os.fsdecode(divergence_result.stderr).strip()
+                raise RepositoryInspectionError(
+                    f"Git could not compare the current branch with its upstream: {detail or 'unknown Git error'}"
+                )
+            counts = os.fsdecode(divergence_result.stdout).split()
+            if len(counts) != 2:
+                raise RepositoryInspectionError("Git returned invalid upstream divergence counts.")
+            try:
+                ahead_count, behind_count = (int(value) for value in counts)
+            except ValueError as exc:
+                raise RepositoryInspectionError("Git returned non-integer upstream divergence counts.") from exc
+
+    return RepositoryContext(
+        branch=branch,
+        head_sha=head_sha,
+        upstream=upstream,
+        ahead_count=ahead_count,
+        behind_count=behind_count,
+    )

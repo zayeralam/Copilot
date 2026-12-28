@@ -29,12 +29,15 @@ class RepositoryContextTests(unittest.TestCase):
         self.temporary_directory.cleanup()
 
     def run_git(self, *arguments: str) -> str:
+        return self.run_command(["git", "-C", str(self.root), *arguments])
+
+    def run_command(self, arguments: list[str]) -> str:
         result = subprocess.run(
-            ["git", "-C", str(self.root), *arguments],
+            arguments,
             check=True,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            timeout=10,
+            timeout=20,
             text=True,
         )
         return result.stdout.strip()
@@ -45,6 +48,9 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertEqual(context.branch, self.run_git("branch", "--show-current"))
         self.assertEqual(context.head_sha, self.run_git("rev-parse", "HEAD"))
         self.assertFalse(context.is_detached)
+        self.assertIsNone(context.upstream)
+        self.assertIsNone(context.ahead_count)
+        self.assertIsNone(context.behind_count)
 
     def test_reports_detached_head_without_branch_name(self) -> None:
         expected_head = self.run_git("rev-parse", "HEAD")
@@ -55,6 +61,7 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIsNone(context.branch)
         self.assertEqual(context.head_sha, expected_head)
         self.assertTrue(context.is_detached)
+        self.assertIsNone(context.upstream)
 
     def test_reports_unborn_branch_without_head_commit(self) -> None:
         with tempfile.TemporaryDirectory() as empty_directory:
@@ -71,6 +78,35 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIsNotNone(context.branch)
         self.assertIsNone(context.head_sha)
         self.assertFalse(context.is_detached)
+        self.assertIsNone(context.upstream)
+
+    def test_reports_upstream_ahead_and_behind_counts(self) -> None:
+        with tempfile.TemporaryDirectory() as remote_directory, tempfile.TemporaryDirectory() as peer_directory:
+            branch = self.run_git("branch", "--show-current")
+            self.run_command(["git", "init", "--bare", "--quiet", remote_directory])
+            self.run_git("remote", "add", "origin", remote_directory)
+            self.run_git("push", "--quiet", "origin", f"HEAD:refs/heads/{branch}")
+            self.run_command(["git", "--git-dir", remote_directory, "symbolic-ref", "HEAD", f"refs/heads/{branch}"])
+            self.run_git("branch", f"--set-upstream-to=origin/{branch}")
+
+            (self.root / "local.txt").write_text("local change\n", encoding="utf-8")
+            self.run_git("add", "local.txt")
+            self.run_git("commit", "--quiet", "-m", "local ahead commit")
+
+            self.run_command(["git", "clone", "--quiet", remote_directory, peer_directory])
+            self.run_command(["git", "-C", peer_directory, "config", "user.name", "Peer"])
+            self.run_command(["git", "-C", peer_directory, "config", "user.email", "peer@example.invalid"])
+            (Path(peer_directory) / "remote.txt").write_text("remote change\n", encoding="utf-8")
+            self.run_command(["git", "-C", peer_directory, "add", "remote.txt"])
+            self.run_command(["git", "-C", peer_directory, "commit", "--quiet", "-m", "remote ahead commit"])
+            self.run_command(["git", "-C", peer_directory, "push", "--quiet", "origin", f"HEAD:refs/heads/{branch}"])
+            self.run_git("fetch", "--quiet", "origin")
+
+            context = inspect_repository_context(self.root)
+
+        self.assertEqual(context.upstream, f"origin/{branch}")
+        self.assertEqual(context.ahead_count, 1)
+        self.assertEqual(context.behind_count, 1)
 
     def test_json_cli_includes_repository_context(self) -> None:
         output = StringIO()
@@ -79,9 +115,11 @@ class RepositoryContextTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         payload = json.loads(output.getvalue())
-        self.assertEqual(payload["repository_context"]["branch"], self.run_git("branch", "--show-current"))
-        self.assertEqual(payload["repository_context"]["head_sha"], self.run_git("rev-parse", "HEAD"))
-        self.assertFalse(payload["repository_context"]["is_detached"])
+        context = payload["repository_context"]
+        self.assertEqual(context["branch"], self.run_git("branch", "--show-current"))
+        self.assertEqual(context["head_sha"], self.run_git("rev-parse", "HEAD"))
+        self.assertFalse(context["is_detached"])
+        self.assertIsNone(context["upstream"])
 
     def test_context_option_prints_branch_and_head(self) -> None:
         output = StringIO()
@@ -91,6 +129,7 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertEqual(exit_code, 0)
         self.assertIn(f"Branch: {self.run_git('branch', '--show-current')}", output.getvalue())
         self.assertIn(f"HEAD: {self.run_git('rev-parse', 'HEAD')}", output.getvalue())
+        self.assertIn("Upstream: not configured", output.getvalue())
 
 
 if __name__ == "__main__":
