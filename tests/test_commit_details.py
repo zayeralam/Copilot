@@ -53,7 +53,7 @@ class CommitDetailsTests(unittest.TestCase):
         self.assertEqual(details.parents, (self.initial_sha,))
         self.assertEqual(details.author.name, "Copilot Commit Tests")
         self.assertEqual(details.author.email, "commit-tests@example.invalid")
-        self.assertRegex(details.author.timezone, r"^[+-]\\d{4}$")
+        self.assertRegex(details.author.timezone, r"^[+-]\d{4}$")
         self.assertEqual(details.committer.name, "Copilot Commit Tests")
         self.assertEqual(details.subject, "second subject")
         self.assertEqual(details.body, "second body")
