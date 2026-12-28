@@ -16,6 +16,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Respect Git's standard ignore rules when listing untracked paths.
 - [x] Identify common languages from source extensions and ecosystem manifests.
 - [x] Recognize common lockfiles and tool configuration files for project profiling.
+- [x] Cover compiled, scripting, data/query, and infrastructure language extensions.
 - [x] Produce a tracked and non-ignored untracked path inventory.
 - [x] Preserve unusual Git path characters, including tabs, newlines, Unicode, and POSIX backslashes.
 - [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
