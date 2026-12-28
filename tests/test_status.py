@@ -63,6 +63,17 @@ class WorkingTreeStatusTests(unittest.TestCase):
             {(" M", "tracked.txt"), ("A ", "staged.txt"), ("??", "untracked.txt")},
         )
 
+    def test_rename_preserves_both_paths(self) -> None:
+        self.run_git("mv", "tracked.txt", "renamed file.txt")
+
+        status = inspect_working_tree(self.root)
+
+        self.assertEqual(len(status.entries), 1)
+        entry = status.entries[0]
+        self.assertEqual(entry.path, "renamed file.txt")
+        self.assertEqual(entry.original_path, "tracked.txt")
+        self.assertIn("R", entry.status)
+
     def test_ignored_files_are_not_reported_as_untracked(self) -> None:
         (self.root / ".gitignore").write_text("ignored.tmp\n", encoding="utf-8")
         self.run_git("add", ".gitignore")
@@ -86,6 +97,19 @@ class WorkingTreeStatusTests(unittest.TestCase):
         self.assertFalse(payload["working_tree"]["is_clean"])
         self.assertEqual(payload["working_tree"]["unstaged_count"], 1)
         self.assertEqual(payload["working_tree"]["untracked_count"], 1)
+
+    def test_json_cli_includes_original_path_for_rename(self) -> None:
+        self.run_git("mv", "tracked.txt", "renamed.txt")
+        output = StringIO()
+
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--json"])
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output.getvalue())
+        rename = payload["working_tree"]["entries"][0]
+        self.assertEqual(rename["path"], "renamed.txt")
+        self.assertEqual(rename["original_path"], "tracked.txt")
 
 
 if __name__ == "__main__":
