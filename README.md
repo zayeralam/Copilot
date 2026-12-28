@@ -20,6 +20,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
+- Preserves unusual path characters, including tabs, newlines, Unicode, and literal backslashes on POSIX.
 - Respects Git's standard ignore rules.
 - Infers common languages and project manifests from file names and extensions without opening project files.
 - Reports the current branch, full HEAD commit SHA, configured upstream, and ahead/behind counts.
