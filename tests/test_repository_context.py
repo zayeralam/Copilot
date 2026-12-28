@@ -86,6 +86,7 @@ class RepositoryContextTests(unittest.TestCase):
             self.run_command(["git", "init", "--bare", "--quiet", remote_directory])
             self.run_git("remote", "add", "origin", remote_directory)
             self.run_git("push", "--quiet", "origin", f"HEAD:refs/heads/{branch}")
+            self.run_command(["git", "--git-dir", remote_directory, "symbolic-ref", "HEAD", f"refs/heads/{branch}"])
             self.run_git("branch", f"--set-upstream-to=origin/{branch}")
 
             (self.root / "local.txt").write_text("local change\n", encoding="utf-8")
