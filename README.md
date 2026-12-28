@@ -197,7 +197,7 @@ Print the complete machine-readable report:
 copilot --json
 ```
 
-JSON reports currently use schema version `1`, exposed as the top-level `schema_version` integer. Consumers should check this value before relying on fields; incompatible report changes will require a schema-version increment. JSON reports include staged and unstaged diff-stat strings under `diff_summary`, and branch, HEAD, upstream, and divergence information under `repository_context`. Ahead/behind counts are null when no upstream is configured.
+JSON reports currently use schema version `1`, exposed as the top-level `schema_version` integer. The complete JSON Schema contract is published at [docs/report.schema.json](docs/report.schema.json). Consumers should check the version before relying on fields; incompatible report changes will require a schema-version increment. JSON reports include staged and unstaged diff-stat strings under `diff_summary`, and branch, HEAD, upstream, and divergence information under `repository_context`. Ahead/behind counts are null when no upstream is configured.
 
 The module entry point is also available:
 
@@ -225,6 +225,7 @@ python -m unittest discover -s tests -v
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
 - [Task-plan schema](docs/task-plan.schema.json)
+- [JSON report schema](docs/report.schema.json)
 - [Edit-proposal schema](docs/edit-proposal.schema.json)
 - [Contributing](CONTRIBUTING.md)
 
