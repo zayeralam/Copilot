@@ -20,6 +20,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Produce a tracked and non-ignored untracked path inventory.
 - [x] Preserve unusual Git path characters, including tabs, newlines, Unicode, and POSIX backslashes.
 - [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
+- [x] Report shallow-clone state and Git object format.
 - [x] Handle detached-HEAD and unborn-branch states explicitly.
 - [x] Report staged, unstaged, untracked, and conflicted path counts.
 - [x] Verify conflicted merge status with an actual temporary Git merge.
