@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 from copilot import __version__
 from copilot.inspector import RepositoryInspectionError, inspect_repository
+from copilot.profile import detect_project_profile
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -29,6 +30,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="print the inventory as JSON",
     )
     parser.add_argument(
+        "--profile",
+        action="store_true",
+        help="infer languages and manifests from file paths",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -45,6 +51,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"copilot: error: {exc}", file=sys.stderr)
         return 2
 
+    profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
+
     if args.as_json:
         payload = {
             "root": str(snapshot.root),
@@ -53,6 +61,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             "total_count": snapshot.total_count,
             "files": list(snapshot.files),
         }
+        if profile is not None:
+            payload["profile"] = {
+                "languages": list(profile.languages),
+                "manifests": list(profile.manifests),
+            }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
@@ -60,6 +73,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Tracked files: {snapshot.tracked_count}")
     print(f"Non-ignored untracked files: {snapshot.untracked_count}")
     print(f"Total visible paths: {snapshot.total_count}")
+    if profile is not None:
+        languages = ", ".join(profile.languages) if profile.languages else "Not detected"
+        manifests = ", ".join(profile.manifests) if profile.manifests else "None detected"
+        print(f"Languages: {languages}")
+        print(f"Manifests: {manifests}")
     if snapshot.files:
         print("\nFiles:")
         for file_path in snapshot.files:

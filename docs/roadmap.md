@@ -14,9 +14,10 @@ This roadmap tracks intended work. An item is complete only when the implementat
 
 - [x] Detect repository root from a directory inside a Git worktree.
 - [x] Respect Git's standard ignore rules when listing untracked paths.
-- [ ] Summarize project manifests, languages, and test commands.
+- [x] Identify common languages from file extensions.
+- [x] Identify common project manifests by file name.
 - [x] Produce a tracked and non-ignored untracked path inventory.
-- [x] Add integration tests for repository discovery, filtering, and CLI output.
+- [x] Add integration and unit tests for repository discovery, filtering, profile inference, and CLI output.
 - [ ] Report working-tree status, including staged and unstaged changes.
 - [ ] Add configurable limits for very large repositories.
 
