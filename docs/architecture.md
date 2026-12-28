@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, a command-line interface, and path-based project profiling. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling, working-tree status inspection, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, a command-
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON inventory. It can optionally display the inferred project profile and returns a non-zero exit code with a concise error when the path cannot be inspected.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata and staged, unstaged, untracked, and conflicted path counts. It returns a non-zero exit code with a concise error when the repository cannot be inspected.
 
 ### Repository inspector
 
@@ -25,6 +25,10 @@ The inspector uses Git's read-only commands to discover the repository root and 
 ### Project profiler
 
 The profiler infers likely languages and common project manifests from file names and extensions in the repository inventory. It does not open manifest files, parse source code, execute build tools, or make network requests. Results are heuristics, not a guarantee that every detected language is actively used.
+
+### Working-tree status inspector
+
+The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. It handles paths without relying on whitespace splitting and does not modify the working tree.
 
 ## Proposed component boundaries
 
