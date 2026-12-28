@@ -125,17 +125,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.check:
         print(f"Clean-tree check: {'passed' if working_tree.is_clean else 'failed'}")
     if history is not None:
-        print("\\nRecent commits:")
+        print("\nRecent commits:")
         for commit in history:
             print(f"  {commit.sha[:8]}  {commit.authored_at}  {commit.subject}")
     if displayed_files:
-        print("\\nFiles:")
+        print("\nFiles:")
         for file_path in displayed_files:
             print(f"  {file_path}")
         if files_truncated:
             print(f"  ... {snapshot.total_count - len(displayed_files)} more paths omitted")
     else:
-        print("\\nNo tracked or non-ignored untracked files found.")
+        print("\nNo tracked or non-ignored untracked files found.")
     return 1 if args.check and not working_tree.is_clean else 0
 
 
