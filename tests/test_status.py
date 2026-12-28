@@ -39,7 +39,6 @@ class WorkingTreeStatusTests(unittest.TestCase):
 
     def test_clean_repository_has_no_entries(self) -> None:
         status = inspect_working_tree(self.root)
-
         self.assertTrue(status.is_clean)
         self.assertEqual(status.entries, ())
         self.assertEqual(status.staged_count, 0)
@@ -51,9 +50,7 @@ class WorkingTreeStatusTests(unittest.TestCase):
         (self.root / "staged.txt").write_text("staged\n", encoding="utf-8")
         self.run_git("add", "staged.txt")
         (self.root / "untracked.txt").write_text("untracked\n", encoding="utf-8")
-
         status = inspect_working_tree(self.root)
-
         self.assertFalse(status.is_clean)
         self.assertEqual(status.staged_count, 1)
         self.assertEqual(status.unstaged_count, 1)
@@ -65,9 +62,7 @@ class WorkingTreeStatusTests(unittest.TestCase):
 
     def test_rename_preserves_both_paths(self) -> None:
         self.run_git("mv", "tracked.txt", "renamed file.txt")
-
         status = inspect_working_tree(self.root)
-
         self.assertEqual(len(status.entries), 1)
         entry = status.entries[0]
         self.assertEqual(entry.path, "renamed file.txt")
@@ -79,19 +74,15 @@ class WorkingTreeStatusTests(unittest.TestCase):
         self.run_git("add", ".gitignore")
         self.run_git("commit", "--quiet", "-m", "ignore rule")
         (self.root / "ignored.tmp").write_text("ignored\n", encoding="utf-8")
-
         status = inspect_working_tree(self.root)
-
         self.assertTrue(status.is_clean)
 
     def test_json_cli_includes_working_tree_status(self) -> None:
         (self.root / "tracked.txt").write_text("modified\n", encoding="utf-8")
         (self.root / "untracked.txt").write_text("untracked\n", encoding="utf-8")
         output = StringIO()
-
         with redirect_stdout(output):
             exit_code = main([str(self.root), "--json"])
-
         self.assertEqual(exit_code, 0)
         payload = json.loads(output.getvalue())
         self.assertFalse(payload["working_tree"]["is_clean"])
@@ -101,15 +92,38 @@ class WorkingTreeStatusTests(unittest.TestCase):
     def test_json_cli_includes_original_path_for_rename(self) -> None:
         self.run_git("mv", "tracked.txt", "renamed.txt")
         output = StringIO()
-
         with redirect_stdout(output):
             exit_code = main([str(self.root), "--json"])
-
         self.assertEqual(exit_code, 0)
         payload = json.loads(output.getvalue())
         rename = payload["working_tree"]["entries"][0]
         self.assertEqual(rename["path"], "renamed.txt")
         self.assertEqual(rename["original_path"], "tracked.txt")
+
+    def test_check_returns_zero_for_clean_repository(self) -> None:
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--check"])
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Clean-tree check: passed", output.getvalue())
+
+    def test_check_returns_one_for_dirty_repository(self) -> None:
+        (self.root / "tracked.txt").write_text("changed\n", encoding="utf-8")
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--check"])
+        self.assertEqual(exit_code, 1)
+        self.assertIn("Clean-tree check: failed", output.getvalue())
+
+    def test_json_check_reports_failure_for_dirty_repository(self) -> None:
+        (self.root / "untracked.txt").write_text("untracked\n", encoding="utf-8")
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--check", "--json"])
+        self.assertEqual(exit_code, 1)
+        payload = json.loads(output.getvalue())
+        self.assertFalse(payload["check_passed"])
+        self.assertFalse(payload["working_tree"]["is_clean"])
 
 
 if __name__ == "__main__":
