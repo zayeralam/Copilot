@@ -168,6 +168,47 @@
         }
       }
     },
+    "worktrees": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_count", "displayed_count", "truncated", "items"],
+      "properties": {
+        "total_count": {"type": "integer", "minimum": 0},
+        "displayed_count": {"type": "integer", "minimum": 0},
+        "truncated": {"type": "boolean"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "head_sha",
+              "branch",
+              "is_current",
+              "is_detached",
+              "is_bare",
+              "is_locked",
+              "lock_reason",
+              "is_prunable",
+              "prune_reason"
+            ],
+            "properties": {
+              "path": {"type": "string"},
+              "head_sha": {"type": ["string", "null"]},
+              "branch": {"type": ["string", "null"]},
+              "is_current": {"type": "boolean"},
+              "is_detached": {"type": "boolean"},
+              "is_bare": {"type": "boolean"},
+              "is_locked": {"type": "boolean"},
+              "lock_reason": {"type": ["string", "null"]},
+              "is_prunable": {"type": "boolean"},
+              "prune_reason": {"type": ["string", "null"]}
+            }
+          }
+        }
+      }
+    },
     "conflicts": {
       "type": "object",
       "additionalProperties": false,
