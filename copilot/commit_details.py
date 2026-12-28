@@ -135,7 +135,7 @@ def inspect_commit_details(
     message = raw_message.decode("utf-8", errors="replace")
     message_lines = message.splitlines()
     subject = message_lines[0] if message_lines else ""
-    body = "\n".join(message_lines[1:]).rstrip("\n") if len(message_lines) > 1 else ""
+    body = "\n".join(message_lines[1:]).lstrip("\n").rstrip("\n") if len(message_lines) > 1 else ""
 
     return CommitDetails(
         sha=commit_sha,
