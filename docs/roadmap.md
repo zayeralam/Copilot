@@ -28,6 +28,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Detect partial clones, promisor remotes, and configured object filters.
 - [x] Handle detached-HEAD and unborn-branch states explicitly.
 - [x] Report staged, unstaged, untracked, and conflicted path counts.
+- [x] Inspect unmerged index stages and identify base/ours/theirs objects per conflicted path.
 - [x] Verify conflicted merge status with an actual temporary Git merge.
 - [x] Provide a CI-friendly clean-working-tree check with stable exit codes.
 - [x] Preserve both paths for Git rename and copy status records.
