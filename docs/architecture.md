@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling, working-tree status inspection, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, working-tree status, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version.
 
 ### Repository inspector
 
@@ -29,6 +29,10 @@ The profiler infers likely languages and common project manifests from file name
 ### Working-tree status inspector
 
 The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. Rename and copy records preserve both the destination path and original path. The parser consumes the extra NUL-delimited source-path record instead of treating it as an independent status entry. Paths are not split on whitespace, and inspection does not modify the working tree.
+
+### Diff summary inspector
+
+The diff summary inspector invokes Git separately for the index diff and working-tree diff. It returns Git's stat-formatted summaries as separate strings, preserving Git's own handling of file names and change statistics. External diff drivers and colour output are disabled. Untracked files are not included because Git's diff commands do not treat them as tracked content changes; their paths remain available through working-tree status.
 
 ### Recent history inspector
 
