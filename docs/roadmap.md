@@ -17,7 +17,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Identify common languages from source extensions and ecosystem manifests.
 - [x] Recognize common lockfiles and tool configuration files for project profiling.
 - [x] Cover compiled, scripting, data/query, and infrastructure language extensions.
-- [x] Produce a tracked and non-ignored path inventory.
+- [x] Produce a tracked and non-ignored untracked path inventory.
 - [x] Preserve unusual Git path characters, including tabs, newlines, Unicode, and POSIX backslashes.
 - [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
 - [x] Handle detached-HEAD and unborn-branch states explicitly.
@@ -26,6 +26,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Provide a CI-friendly clean-working-tree check with stable exit codes.
 - [x] Preserve both paths for Git rename and copy status records.
 - [x] Summarize staged and unstaged tracked-file changes separately.
+- [x] Report committed additions, modifications, deletions, and detected renames against a base revision.
 - [x] Summarize a bounded number of recent commits.
 - [x] Add integration and unit tests for inventory, profile inference, status parsing, history parsing, and CLI output.
 - [x] Bound emitted file-path lists and report omitted-path counts.
