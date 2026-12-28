@@ -1,4 +1,4 @@
-"""Read-only Git branch, storage, and worktree context."""
+"""Read-only Git branch, storage, worktree, and sparse-checkout context."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from copilot.inspector import RepositoryInspectionError, _run_git
 
 @dataclass(frozen=True, slots=True)
 class RepositoryContext:
-    """Current branch, commit, storage format, and Git directory topology."""
+    """Current branch, storage format, and Git directory topology."""
 
     branch: str | None
     head_sha: str | None
@@ -23,6 +23,8 @@ class RepositoryContext:
     git_dir: str
     common_git_dir: str
     is_linked_worktree: bool
+    sparse_checkout_enabled: bool
+    sparse_index_enabled: bool
 
     @property
     def is_detached(self) -> bool:
@@ -48,8 +50,26 @@ def _resolve_git_directory(root: Path, option: str) -> Path:
         raise RepositoryInspectionError(f"Git returned an invalid path for {option}.") from exc
 
 
+def _read_git_boolean_config(root: Path, key: str) -> bool:
+    result = _run_git(
+        ["git", "-C", str(root), "config", "--bool", "--get", key],
+        timeout=10,
+    )
+    if result.returncode == 1:
+        return False
+    if result.returncode != 0:
+        detail = os.fsdecode(result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not inspect configuration {key}: {detail or 'invalid Git configuration'}"
+        )
+    value = os.fsdecode(result.stdout).strip().casefold()
+    if value not in {"true", "false"}:
+        raise RepositoryInspectionError(f"Git returned an invalid boolean value for {key}.")
+    return value == "true"
+
+
 def inspect_repository_context(repository_root: str | os.PathLike[str]) -> RepositoryContext:
-    """Read branch, storage, and worktree state without changing Git state."""
+    """Read branch, storage, worktree, and sparse-checkout state without mutation."""
     try:
         root = Path(repository_root).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -116,6 +136,9 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
     common_git_dir = _resolve_git_directory(root, "--git-common-dir")
     is_linked_worktree = git_dir != common_git_dir
 
+    sparse_checkout_enabled = _read_git_boolean_config(root, "core.sparseCheckout")
+    sparse_index_enabled = _read_git_boolean_config(root, "index.sparse")
+
     upstream = None
     ahead_count = None
     behind_count = None
@@ -154,4 +177,6 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
         git_dir=str(git_dir),
         common_git_dir=str(common_git_dir),
         is_linked_worktree=is_linked_worktree,
+        sparse_checkout_enabled=sparse_checkout_enabled,
+        sparse_index_enabled=sparse_index_enabled,
     )
