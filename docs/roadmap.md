@@ -6,17 +6,19 @@ This roadmap tracks intended work. An item is complete only when the implementat
 
 - [x] Define product direction and trust principles.
 - [x] Document proposed component boundaries and data flow.
-- [ ] Select implementation language and supported operating systems.
+- [x] Select Python 3.11+ as the initial implementation runtime.
 - [ ] Define configuration and privacy defaults.
-- [ ] Add a minimal project scaffold and automated checks.
+- [x] Add a minimal package scaffold and automated checks.
 
 ## Phase 1 — Read-only repository understanding
 
-- [ ] Detect repository root and Git worktree state.
-- [ ] Respect Git ignore rules and common generated-file exclusions.
+- [x] Detect repository root from a directory inside a Git worktree.
+- [x] Respect Git's standard ignore rules when listing untracked paths.
 - [ ] Summarize project manifests, languages, and test commands.
-- [ ] Produce a bounded repository map.
-- [ ] Add unit tests for path filtering and repository discovery.
+- [x] Produce a tracked and non-ignored untracked path inventory.
+- [x] Add integration tests for repository discovery, filtering, and CLI output.
+- [ ] Report working-tree status, including staged and unstaged changes.
+- [ ] Add configurable limits for very large repositories.
 
 ## Phase 2 — Task planning
 
