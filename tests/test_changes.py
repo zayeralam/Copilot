@@ -81,9 +81,10 @@ class ChangedFilesTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0)
         payload = json.loads(output.getvalue())
-        changed_paths = {item["path"] for item in payload["changed_files"]}
+        changed_files = payload["changed_files"]["files"]
+        changed_paths = {item["path"] for item in changed_files}
         self.assertEqual(changed_paths, {"added.txt", "modify.txt", "delete.txt", "renamed.txt"})
-        rename = next(item for item in payload["changed_files"] if item["path"] == "renamed.txt")
+        rename = next(item for item in changed_files if item["path"] == "renamed.txt")
         self.assertEqual(rename["previous_path"], "rename.txt")
 
     def test_cli_reports_unknown_base_as_error(self) -> None:
