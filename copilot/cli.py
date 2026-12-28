@@ -307,6 +307,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "is_linked_worktree": repository_context.is_linked_worktree,
                 "sparse_checkout_enabled": repository_context.sparse_checkout_enabled,
                 "sparse_index_enabled": repository_context.sparse_index_enabled,
+                "partial_clone_enabled": repository_context.partial_clone_enabled,
+                "partial_clone_remote": repository_context.partial_clone_remote,
+                "partial_clone_filter": repository_context.partial_clone_filter,
             }
         if relevant_files is not None:
             payload["relevant_files"] = [
@@ -360,6 +363,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Common Git directory: {repository_context.common_git_dir}")
         print(f"Sparse checkout: {'enabled' if repository_context.sparse_checkout_enabled else 'disabled'}")
         print(f"Sparse index: {'enabled' if repository_context.sparse_index_enabled else 'disabled'}")
+        print(f"Partial clone: {'enabled' if repository_context.partial_clone_enabled else 'disabled'}")
+        if repository_context.partial_clone_enabled:
+            print(f"Partial clone remote: {repository_context.partial_clone_remote}")
+            print(f"Partial clone filter: {repository_context.partial_clone_filter or 'unspecified'}")
         if repository_context.upstream is not None:
             print(f"Upstream: {repository_context.upstream}")
             print(
