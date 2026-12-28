@@ -26,7 +26,8 @@ class GitIgnoreExplanationTests(unittest.TestCase):
         nested.mkdir()
         (nested / ".gitignore").write_text("secret.txt\n", encoding="utf-8")
         (self.root / "tracked.log").write_text("tracked\n", encoding="utf-8")
-        self.run_git("add", ".gitignore", "nested/.gitignore", "tracked.log")
+        self.run_git("add", ".gitignore", "nested/.gitignore")
+        self.run_git("add", "--force", "tracked.log")
         self.run_git("commit", "--quiet", "-m", "ignore fixtures")
 
     def tearDown(self) -> None:
