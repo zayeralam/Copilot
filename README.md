@@ -25,6 +25,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Infers common languages from source extensions and common manifests, lockfiles, and tool configuration filenames.
 - Recognizes compiled, scripting, data, infrastructure, and query languages through path extensions.
 - Reports the current branch, full HEAD commit SHA, configured upstream, and ahead/behind counts.
+- Reports whether the repository is shallow and whether Git uses SHA-1 or SHA-256 object IDs.
 - Handles detached-HEAD and unborn-branch states explicitly.
 - Reports staged, unstaged, untracked, and conflicted path counts.
 - Preserves both source and destination paths for Git rename/copy status records.
@@ -44,7 +45,7 @@ This is a repository-understanding, plan-drafting, and edit-preview foundation, 
 ## Requirements
 
 - Python 3.11 or newer
-- Git available on PATH
+- Git 2.29 or newer available on PATH
 
 ## Install
 
@@ -80,7 +81,7 @@ Show staged and unstaged change summaries:
 copilot --diff-stat
 ```
 
-Show branch, HEAD, and upstream divergence:
+Show branch, HEAD, upstream divergence, shallow-clone state, and object format:
 
 ```bash
 copilot --context
