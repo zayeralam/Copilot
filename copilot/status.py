@@ -34,7 +34,16 @@ class WorkingTreeStatus:
 
 def inspect_working_tree(repository_root: str | os.PathLike[str]) -> WorkingTreeStatus:
     """Read Git's machine-stable porcelain status without changing the worktree."""
-    root = Path(repository_root).expanduser().resolve(strict=True)
+    try:
+        root = Path(repository_root).expanduser().resolve(strict=True)
+    except (OSError, RuntimeError) as exc:
+        raise RepositoryInspectionError(
+            f"Repository path does not exist or cannot be resolved: {repository_root}"
+        ) from exc
+
+    if not root.is_dir():
+        raise RepositoryInspectionError(f"Repository path is not a directory: {root}")
+
     result = _run_git(
         [
             "git",
