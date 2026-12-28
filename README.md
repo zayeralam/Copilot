@@ -1,1 +1,91 @@
 # Copilot
+
+A local-first developer copilot for understanding, planning, and safely improving software repositories.
+
+Copilot is being built around a simple principle: repository changes should be understandable, reviewable, and under the developer's control. It helps developers move from an unfamiliar codebase to a clear, testable change without silently rewriting their work.
+
+## Product direction
+
+The project is being developed in stages:
+
+- **Understand** — map a repository's structure and identify files relevant to a task.
+- **Plan** — turn a request into a small, ordered implementation plan with explicit assumptions.
+- **Change** — propose focused edits that preserve existing project conventions.
+- **Verify** — run or recommend relevant checks and report exactly what was and was not verified.
+- **Review** — explain diffs, risks, and follow-up work before changes are accepted.
+
+## Current functionality
+
+The first working component is a read-only Git repository inventory.
+
+- Detects the Git repository root from the selected directory or a nested directory.
+- Lists tracked files and non-ignored untracked files.
+- Respects Git's standard ignore rules.
+- Supports human-readable and JSON output.
+- Does not read file contents or modify the working tree.
+
+This is a repository-inspection foundation, not yet an AI-powered coding assistant. Planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
+
+## Requirements
+
+- Python 3.11 or newer
+- Git available on PATH
+
+## Install
+
+From the repository root:
+
+```bash
+python -m pip install .
+```
+
+## Usage
+
+Inspect the current repository:
+
+```bash
+copilot
+```
+
+Inspect another repository:
+
+```bash
+copilot /path/to/repository
+```
+
+Print machine-readable JSON:
+
+```bash
+copilot --json
+```
+
+The module entry point is also available:
+
+```bash
+python -m copilot --json .
+```
+
+## Run tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+## Safety and trust
+
+- Never overwrite user work silently.
+- Inspect the working tree before proposing Git operations.
+- Treat destructive Git operations as opt-in and provide a recovery path first.
+- Do not claim tests passed unless their results were observed.
+- Keep generated changes small enough to review.
+- Make uncertainty and missing context explicit.
+
+## Engineering notes
+
+- [Architecture](docs/architecture.md)
+- [Roadmap](docs/roadmap.md)
+- [Contributing](CONTRIBUTING.md)
+
+## License
+
+No license has been selected yet. Until one is added, all rights are reserved by the repository owner.

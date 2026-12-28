@@ -1,0 +1,61 @@
+# Roadmap
+
+This roadmap tracks intended work. An item is complete only when the implementation, tests, and documentation support it.
+
+## Phase 0 — Foundation
+
+- [x] Define product direction and trust principles.
+- [x] Document proposed component boundaries and data flow.
+- [x] Select Python 3.11+ as the initial implementation runtime.
+- [ ] Define configuration and privacy defaults.
+- [x] Add a minimal package scaffold and automated checks.
+
+## Phase 1 — Read-only repository understanding
+
+- [x] Detect repository root from a directory inside a Git worktree.
+- [x] Respect Git's standard ignore rules when listing untracked paths.
+- [ ] Summarize project manifests, languages, and test commands.
+- [x] Produce a tracked and non-ignored untracked path inventory.
+- [x] Add integration tests for repository discovery, filtering, and CLI output.
+- [ ] Report working-tree status, including staged and unstaged changes.
+- [ ] Add configurable limits for very large repositories.
+
+## Phase 2 — Task planning
+
+- [ ] Define a versioned task-plan schema.
+- [ ] Identify relevant files from a task description.
+- [ ] Record assumptions and unresolved questions.
+- [ ] Present ordered steps with validation criteria.
+- [ ] Test malformed, incomplete, and ambiguous plans.
+
+## Phase 3 — Reviewable edits
+
+- [ ] Define an edit proposal format.
+- [ ] Detect files changed after context collection.
+- [ ] Apply approved edits without replacing unrelated work.
+- [ ] Produce a unified diff before acceptance.
+- [ ] Test conflict and interrupted-write handling.
+
+## Phase 4 — Verification
+
+- [ ] Discover project-specific validation commands conservatively.
+- [ ] Require approval for commands outside an allowlist.
+- [ ] Capture exit codes, output, and execution duration.
+- [ ] Distinguish passed, failed, skipped, and unavailable checks.
+- [ ] Add deterministic tests using temporary repositories.
+
+## Phase 5 — Optional model providers
+
+- [ ] Define a provider-neutral interface.
+- [ ] Add explicit provider configuration.
+- [ ] Keep secrets out of logs and repository files.
+- [ ] Support offline operation for non-model features.
+- [ ] Test provider failures, timeouts, and invalid responses.
+
+## Release readiness
+
+- [ ] Publish installation and upgrade instructions.
+- [ ] Document supported environments and limitations.
+- [ ] Add security and privacy review.
+- [ ] Establish versioning and release automation.
+- [ ] Verify a clean install from a tagged release.
