@@ -180,6 +180,37 @@ class WorkingTreeStatusTests(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertIn(("??", name), {(entry.status, entry.path) for entry in status.entries})
 
+    def test_conflicted_merge_is_counted_and_keeps_unmerged_status(self) -> None:
+        main_branch = subprocess.run(
+            ["git", "-C", str(self.root), "branch", "--show-current"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        ).stdout.strip()
+        self.run_git("branch", "conflict-side")
+        self.run_git("checkout", "--quiet", "conflict-side")
+        (self.root / "tracked.txt").write_text("side branch content\n", encoding="utf-8")
+        self.run_git("commit", "-am", "side branch change", "--quiet")
+        self.run_git("checkout", "--quiet", main_branch)
+        (self.root / "tracked.txt").write_text("main branch content\n", encoding="utf-8")
+        self.run_git("commit", "-am", "main branch change", "--quiet")
+
+        merge = subprocess.run(
+            ["git", "-C", str(self.root), "merge", "conflict-side"],
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=10,
+        )
+
+        self.assertNotEqual(merge.returncode, 0)
+        status = inspect_working_tree(self.root)
+        self.assertEqual(status.conflicted_count, 1)
+        self.assertEqual(len(status.entries), 1)
+        self.assertEqual(status.entries[0].status, "UU")
+        self.assertEqual(status.entries[0].path, "tracked.txt")
+
 
 if __name__ == "__main__":
     unittest.main()
