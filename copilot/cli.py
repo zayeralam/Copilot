@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from copilot import __version__
 from copilot.changes import inspect_changed_files
 from copilot.commit_details import inspect_commit_details
+from copilot.conflicts import inspect_conflicts
 from copilot.diff_summary import inspect_diff_summary
 from copilot.edits import EditProposalError, load_edit_proposal, preview_edit_proposal
 from copilot.history import inspect_recent_commits
@@ -46,6 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths or plan candidates (1–100)")
     parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
     parser.add_argument("--commit-details", metavar="REV", help="inspect a commit object by revision, tag, or SHA")
+    parser.add_argument("--conflicts", action="store_true", help="list unmerged paths and their index stages")
+    parser.add_argument("--conflict-limit", type=int, default=100, metavar="N", help="maximum unmerged paths to report (1–500)")
     parser.add_argument("--refs", action="store_true", help="list local branches, remote branches, and tags")
     parser.add_argument("--refs-limit", type=int, default=100, metavar="N", help="maximum references to report (1–500)")
     parser.add_argument("--submodules", action="store_true", help="list indexed Git submodule entries without initializing them")
@@ -87,6 +90,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.submodule_limit != 100
             or args.explain_ignore is not None
             or args.commit_details is not None
+            or args.conflicts
+            or args.conflict_limit != 100
         )
         if incompatible_options:
             print(
@@ -151,6 +156,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.submodule_limit != 100
             or args.explain_ignore is not None
             or args.commit_details is not None
+            or args.conflicts
+            or args.conflict_limit != 100
             or args.path != "."
         )
         if incompatible_options:
@@ -194,6 +201,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.submodule_limit != 100
             or args.explain_ignore is not None
             or args.commit_details is not None
+            or args.conflicts
+            or args.conflict_limit != 100
         )
         if incompatible_options:
             print(
@@ -253,6 +262,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError("--refs-limit requires --refs.")
         if not args.submodules and args.submodule_limit != 100:
             raise ValueError("--submodule-limit requires --submodules.")
+        if not args.conflicts and args.conflict_limit != 100:
+            raise ValueError("--conflict-limit requires --conflicts.")
 
         snapshot = inspect_repository(args.path)
         profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
@@ -284,6 +295,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         commit_details = (
             inspect_commit_details(snapshot.root, args.commit_details)
             if args.commit_details is not None
+            else None
+        )
+        conflict_inventory = (
+            inspect_conflicts(snapshot.root, limit=args.conflict_limit)
+            if args.conflicts
             else None
         )
         refs_inventory = (
@@ -418,6 +434,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
                 for check in ignore_checks
             ]
+        if conflict_inventory is not None:
+            payload["conflicts"] = {
+                "total_count": conflict_inventory.total_count,
+                "displayed_count": len(conflict_inventory.conflicts),
+                "truncated": conflict_inventory.truncated,
+                "items": [
+                    {
+                        "path": conflict.path,
+                        "stages": [
+                            {
+                                "stage": stage.stage,
+                                "mode": stage.mode,
+                                "object_sha": stage.object_sha,
+                            }
+                            for stage in conflict.stages
+                        ],
+                    }
+                    for conflict in conflict_inventory.conflicts
+                ],
+            }
         if commit_details is not None:
             payload["commit_details"] = {
                 "sha": commit_details.sha,
@@ -549,6 +585,15 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  {check.path} — Ignored: {'yes' if check.ignored else 'no'}")
             if check.source is not None and check.line_number is not None:
                 print(f"    Rule: {check.source}:{check.line_number} ({check.pattern})")
+    if conflict_inventory is not None:
+        print(f"\nUnmerged paths: {len(conflict_inventory.conflicts)} of {conflict_inventory.total_count}")
+        stage_names = {1: "base", 2: "ours", 3: "theirs"}
+        for conflict in conflict_inventory.conflicts:
+            print(f"  {conflict.path}")
+            for stage in conflict.stages:
+                print(f"    stage {stage.stage} ({stage_names[stage.stage]}): {stage.object_sha}")
+        if conflict_inventory.truncated:
+            print(f"  ... {conflict_inventory.total_count - len(conflict_inventory.conflicts)} conflicts omitted")
     if commit_details is not None:
         print("\nCommit details:")
         print(f"  SHA: {commit_details.sha}")
