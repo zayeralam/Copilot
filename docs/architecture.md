@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and versioned task-plan validation. Task-plan validation is deterministic and does not execute listed commands. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate `--validate-plan` mode validates a plan file without requiring a Git repository.
 
 ### Repository inspector
 
@@ -41,6 +41,10 @@ The diff summary inspector invokes Git separately for the index diff and working
 ### Recent history inspector
 
 The history inspector retrieves a caller-bounded number of recent commit summaries using Git's formatted log output. It returns commit IDs, authors, author timestamps, and subjects without checking out revisions or changing refs.
+
+### Task-plan validator
+
+The task-plan validator accepts schema version 1 JSON with a bounded task description, assumptions, and ordered steps. It rejects unknown fields, duplicate step identifiers and duplicate JSON object keys, invalid field types, oversized documents, and absolute or parent-traversal file paths. Validation commands remain descriptive data; the validator never executes them. The JSON Schema contract is published at `docs/task-plan.schema.json`.
 
 ## Proposed component boundaries
 

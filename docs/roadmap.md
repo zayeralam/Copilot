@@ -33,11 +33,13 @@ This roadmap tracks intended work. An item is complete only when the implementat
 
 ## Phase 2 — Task planning
 
-- [ ] Define a versioned task-plan schema.
+- [x] Define and publish a versioned task-plan schema.
+- [x] Validate task-plan structure, identifiers, field bounds, and repository-relative paths.
+- [x] Reject duplicate JSON keys and malformed or unsupported plan documents.
 - [ ] Identify relevant files from a task description.
-- [ ] Record assumptions and unresolved questions.
-- [ ] Present ordered steps with validation criteria.
-- [ ] Test malformed, incomplete, and ambiguous plans.
+- [ ] Record assumptions and unresolved questions during plan generation.
+- [ ] Present generated ordered steps with validation criteria.
+- [ ] Test ambiguous task descriptions and incomplete generated plans.
 
 ## Phase 3 — Reviewable edits
 
