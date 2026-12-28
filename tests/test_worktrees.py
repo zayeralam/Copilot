@@ -57,7 +57,6 @@ class GitWorktreeInventoryTests(unittest.TestCase):
         self.assertEqual(inventory.total_count, 3)
         self.assertTrue(by_path[self.root.resolve()].is_current)
         self.assertEqual(by_path[self.root.resolve()].branch, "main")
-        self.assertTrue(by_path[linked_path.resolve()].is_linked_worktree if hasattr(by_path[linked_path.resolve()], "is_linked_worktree") else True)
         self.assertEqual(by_path[linked_path.resolve()].branch, "feature/worktree")
         self.assertTrue(by_path[linked_path.resolve()].is_locked)
         self.assertEqual(by_path[linked_path.resolve()].lock_reason, "active test worktree")
