@@ -51,6 +51,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIsNone(context.upstream)
         self.assertIsNone(context.ahead_count)
         self.assertIsNone(context.behind_count)
+        self.assertFalse(context.is_shallow)
+        self.assertIn(context.object_format, {"sha1", "sha256"})
 
     def test_reports_detached_head_without_branch_name(self) -> None:
         expected_head = self.run_git("rev-parse", "HEAD")
@@ -79,6 +81,28 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIsNone(context.head_sha)
         self.assertFalse(context.is_detached)
         self.assertIsNone(context.upstream)
+        self.assertFalse(context.is_shallow)
+        self.assertIn(context.object_format, {"sha1", "sha256"})
+
+    def test_reports_shallow_clone_state(self) -> None:
+        with tempfile.TemporaryDirectory() as source_directory, tempfile.TemporaryDirectory() as bare_directory, tempfile.TemporaryDirectory() as shallow_directory:
+            source = Path(source_directory)
+            subprocess.run(["git", "-C", str(source), "init", "--quiet"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "config", "user.name", "Source"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "config", "user.email", "source@example.invalid"], check=True, capture_output=True, timeout=10)
+            (source / "first.txt").write_text("first\\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(source), "add", "."], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "commit", "--quiet", "-m", "first"], check=True, capture_output=True, timeout=10)
+            (source / "second.txt").write_text("second\\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(source), "add", "."], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "-C", str(source), "commit", "--quiet", "-m", "second"], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "clone", "--quiet", "--bare", source_directory, bare_directory], check=True, capture_output=True, timeout=10)
+            subprocess.run(["git", "clone", "--quiet", "--depth", "1", f"file://{bare_directory}", shallow_directory], check=True, capture_output=True, timeout=10)
+
+            context = inspect_repository_context(shallow_directory)
+
+        self.assertTrue(context.is_shallow)
+        self.assertIn(context.object_format, {"sha1", "sha256"})
 
     def test_reports_upstream_ahead_and_behind_counts(self) -> None:
         with tempfile.TemporaryDirectory() as remote_directory, tempfile.TemporaryDirectory() as peer_directory:
@@ -120,6 +144,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertEqual(context["head_sha"], self.run_git("rev-parse", "HEAD"))
         self.assertFalse(context["is_detached"])
         self.assertIsNone(context["upstream"])
+        self.assertFalse(context["is_shallow"])
+        self.assertIn(context["object_format"], {"sha1", "sha256"})
 
     def test_context_option_prints_branch_and_head(self) -> None:
         output = StringIO()
@@ -130,6 +156,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIn(f"Branch: {self.run_git('branch', '--show-current')}", output.getvalue())
         self.assertIn(f"HEAD: {self.run_git('rev-parse', 'HEAD')}", output.getvalue())
         self.assertIn("Upstream: not configured", output.getvalue())
+        self.assertIn("Shallow repository: no", output.getvalue())
+        self.assertIn("Git object format:", output.getvalue())
 
 
 if __name__ == "__main__":
