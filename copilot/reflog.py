@@ -92,7 +92,7 @@ def inspect_head_reflog(
         )
 
     return ReflogInventory(
-        entries=tuple(entries),
+        entries=tuple(entries[:limit]),
         total_count=len(entries),
-        truncated=False,
+        truncated=len(entries) > limit,
     )
