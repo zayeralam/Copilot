@@ -2,17 +2,74 @@
 
 A local-first developer copilot for understanding, planning, and safely improving software repositories.
 
-Copilot is being built around a simple principle: repository changes should be understandable, reviewable, and under the developer's control. It should help developers move from an unfamiliar codebase to a clear, testable change without hiding the reasoning or silently rewriting their work.
+Copilot is being built around a simple principle: repository changes should be understandable, reviewable, and under the developer's control. It helps developers move from an unfamiliar codebase to a clear, testable change without silently rewriting their work.
 
 ## Product direction
 
-The initial focus is repository-aware developer assistance:
+The project is being developed in stages:
 
-- **Understand** — map a repository's structure and identify the files relevant to a task.
+- **Understand** — map a repository's structure and identify files relevant to a task.
 - **Plan** — turn a request into a small, ordered implementation plan with explicit assumptions.
 - **Change** — propose focused edits that preserve existing project conventions.
 - **Verify** — run or recommend relevant checks and report exactly what was and was not verified.
 - **Review** — explain diffs, risks, and follow-up work before changes are accepted.
+
+## Current functionality
+
+The first working component is a read-only Git repository inventory.
+
+- Detects the Git repository root from the selected directory or a nested directory.
+- Lists tracked files and non-ignored untracked files.
+- Respects Git's standard ignore rules.
+- Supports human-readable and JSON output.
+- Does not read file contents or modify the working tree.
+
+This is a repository-inspection foundation, not yet an AI-powered coding assistant. Planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
+
+## Requirements
+
+- Python 3.11 or newer
+- Git available on PATH
+
+## Install
+
+From the repository root:
+
+```bash
+python -m pip install .
+```
+
+## Usage
+
+Inspect the current repository:
+
+```bash
+copilot
+```
+
+Inspect another repository:
+
+```bash
+copilot /path/to/repository
+```
+
+Print machine-readable JSON:
+
+```bash
+copilot --json
+```
+
+The module entry point is also available:
+
+```bash
+python -m copilot --json .
+```
+
+## Run tests
+
+```bash
+python -m unittest discover -s tests -v
+```
 
 ## Safety and trust
 
@@ -22,10 +79,6 @@ The initial focus is repository-aware developer assistance:
 - Do not claim tests passed unless their results were observed.
 - Keep generated changes small enough to review.
 - Make uncertainty and missing context explicit.
-
-## Project status
-
-This repository is at the project-foundation stage. The product direction and engineering principles are being documented before implementation. Features listed above describe the intended direction, not functionality that is already available.
 
 ## Engineering notes
 
