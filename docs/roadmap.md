@@ -18,6 +18,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Identify common project manifests by file name.
 - [x] Produce a tracked and non-ignored untracked path inventory.
 - [x] Report staged, unstaged, untracked, and conflicted path counts.
+- [x] Provide a CI-friendly clean-working-tree check with stable exit codes.
 - [x] Preserve both paths for Git rename and copy status records.
 - [x] Summarize a bounded number of recent commits.
 - [x] Add integration and unit tests for inventory, profile inference, status parsing, history parsing, and CLI output.
