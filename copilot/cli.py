@@ -188,6 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.refs_limit != 100
             or args.submodules
             or args.submodule_limit != 100
+            or args.explain_ignore is not None
         )
         if incompatible_options:
             print(
