@@ -53,6 +53,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIsNone(context.behind_count)
         self.assertFalse(context.is_shallow)
         self.assertIn(context.object_format, {"sha1", "sha256"})
+        self.assertFalse(context.is_linked_worktree)
+        self.assertEqual(context.git_dir, context.common_git_dir)
 
     def test_reports_detached_head_without_branch_name(self) -> None:
         expected_head = self.run_git("rev-parse", "HEAD")
@@ -104,6 +106,18 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertTrue(context.is_shallow)
         self.assertIn(context.object_format, {"sha1", "sha256"})
 
+    def test_reports_linked_worktree_git_directory_topology(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            linked_path = Path(directory) / "linked-worktree"
+            self.run_git("worktree", "add", "--quiet", "-b", "linked-test", str(linked_path), "HEAD")
+
+            context = inspect_repository_context(linked_path)
+
+        self.assertEqual(context.branch, "linked-test")
+        self.assertTrue(context.is_linked_worktree)
+        self.assertNotEqual(context.git_dir, context.common_git_dir)
+        self.assertEqual(Path(context.common_git_dir), (self.root / ".git").resolve())
+
     def test_reports_upstream_ahead_and_behind_counts(self) -> None:
         with tempfile.TemporaryDirectory() as remote_directory, tempfile.TemporaryDirectory() as peer_directory:
             branch = self.run_git("branch", "--show-current")
@@ -146,6 +160,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIsNone(context["upstream"])
         self.assertFalse(context["is_shallow"])
         self.assertIn(context["object_format"], {"sha1", "sha256"})
+        self.assertFalse(context["is_linked_worktree"])
+        self.assertEqual(context["git_dir"], context["common_git_dir"])
 
     def test_context_option_prints_branch_and_head(self) -> None:
         output = StringIO()
@@ -158,6 +174,7 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIn("Upstream: not configured", output.getvalue())
         self.assertIn("Shallow repository: no", output.getvalue())
         self.assertIn("Git object format:", output.getvalue())
+        self.assertIn("Linked worktree: no", output.getvalue())
 
 
 if __name__ == "__main__":

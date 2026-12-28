@@ -48,7 +48,7 @@ The change inspector resolves a supplied base revision to a commit, compares its
 
 ### Repository context inspector
 
-The context inspector reads the symbolic branch name and full HEAD object ID independently. It also reports whether the worktree is shallow and the repository object format (SHA-1 or SHA-256). Detached HEAD is represented with a null branch and a populated commit ID; an unborn branch is represented with a branch name and a null commit ID. When an upstream is configured, it reports the upstream ref and counts commits unique to the local branch and upstream. Missing upstream configuration is represented with null divergence fields. It does not check out revisions or update refs.
+The context inspector reads the symbolic branch name and full HEAD object ID independently. It also reports shallow-clone state, object format, per-worktree Git directory, and shared common Git directory, allowing linked worktrees to be distinguished from the primary worktree. It also reports whether the worktree is shallow and the repository object format (SHA-1 or SHA-256). Detached HEAD is represented with a null branch and a populated commit ID; an unborn branch is represented with a branch name and a null commit ID. When an upstream is configured, it reports the upstream ref and counts commits unique to the local branch and upstream. Missing upstream configuration is represented with null divergence fields. It does not check out revisions or update refs.
 
 ### Working-tree status inspector
 

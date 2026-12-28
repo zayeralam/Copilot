@@ -302,6 +302,9 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "behind_count": repository_context.behind_count,
                 "is_shallow": repository_context.is_shallow,
                 "object_format": repository_context.object_format,
+                "git_dir": repository_context.git_dir,
+                "common_git_dir": repository_context.common_git_dir,
+                "is_linked_worktree": repository_context.is_linked_worktree,
             }
         if relevant_files is not None:
             payload["relevant_files"] = [
@@ -350,6 +353,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"HEAD: {repository_context.head_sha or 'No commits yet'}")
         print(f"Shallow repository: {'yes' if repository_context.is_shallow else 'no'}")
         print(f"Git object format: {repository_context.object_format}")
+        print(f"Linked worktree: {'yes' if repository_context.is_linked_worktree else 'no'}")
+        print(f"Git directory: {repository_context.git_dir}")
+        print(f"Common Git directory: {repository_context.common_git_dir}")
         if repository_context.upstream is not None:
             print(f"Upstream: {repository_context.upstream}")
             print(
