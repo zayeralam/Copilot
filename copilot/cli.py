@@ -20,6 +20,7 @@ from copilot.relevance import rank_relevant_files
 from copilot.refs import inspect_refs
 from copilot.repository_context import inspect_repository_context
 from copilot.status import inspect_working_tree
+from copilot.submodules import inspect_submodules
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -44,6 +45,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
     parser.add_argument("--refs", action="store_true", help="list local branches, remote branches, and tags")
     parser.add_argument("--refs-limit", type=int, default=100, metavar="N", help="maximum references to report (1–500)")
+    parser.add_argument("--submodules", action="store_true", help="list indexed Git submodule entries without initializing them")
+    parser.add_argument("--submodule-limit", type=int, default=100, metavar="N", help="maximum submodule entries to report (1–500)")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -76,6 +79,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.max_files is not None
             or args.refs
             or args.refs_limit != 100
+            or args.submodules
+            or args.submodule_limit != 100
         )
         if incompatible_options:
             print(
@@ -136,6 +141,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.max_files is not None
             or args.refs
             or args.refs_limit != 100
+            or args.submodules
+            or args.submodule_limit != 100
             or args.path != "."
         )
         if incompatible_options:
@@ -175,6 +182,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.max_files is not None
             or args.refs
             or args.refs_limit != 100
+            or args.submodules
+            or args.submodule_limit != 100
         )
         if incompatible_options:
             print(
@@ -232,6 +241,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise ValueError("File output limit must be an integer between 1 and 10000.")
         if not args.refs and args.refs_limit != 100:
             raise ValueError("--refs-limit requires --refs.")
+        if not args.submodules and args.submodule_limit != 100:
+            raise ValueError("--submodule-limit requires --submodules.")
 
         snapshot = inspect_repository(args.path)
         profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
@@ -263,6 +274,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         refs_inventory = (
             inspect_refs(snapshot.root, limit=args.refs_limit)
             if args.refs
+            else None
+        )
+        submodule_inventory = (
+            inspect_submodules(snapshot.root, limit=args.submodule_limit)
+            if args.submodules
             else None
         )
         history = (
@@ -354,6 +370,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                         "is_current": ref.is_current,
                     }
                     for ref in refs_inventory.refs
+                ],
+            }
+        if submodule_inventory is not None:
+            payload["submodules"] = {
+                "total_count": submodule_inventory.total_count,
+                "displayed_count": len(submodule_inventory.submodules),
+                "truncated": submodule_inventory.truncated,
+                "items": [
+                    {"path": item.path, "commit_sha": item.commit_sha, "stage": item.stage}
+                    for item in submodule_inventory.submodules
                 ],
             }
         if change_set is not None:
@@ -449,6 +475,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  {ref.kind} {ref.short_name} [{ref.object_type}]{current_marker}{tracking}")
         if refs_inventory.truncated:
             print(f"  ... {refs_inventory.total_count - len(refs_inventory.refs)} references omitted")
+    if submodule_inventory is not None:
+        print(f"\nGit submodules: {len(submodule_inventory.submodules)} of {submodule_inventory.total_count}")
+        for item in submodule_inventory.submodules:
+            print(f"  {item.path} -> {item.commit_sha} (index stage {item.stage})")
+        if submodule_inventory.truncated:
+            print(f"  ... {submodule_inventory.total_count - len(submodule_inventory.submodules)} submodules omitted")
     if change_set is not None:
         print(f"\nCommitted changes from {change_set.base_ref}:")
         if change_set.files:
