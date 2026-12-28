@@ -160,11 +160,23 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
     sparse_checkout_enabled = _read_git_boolean_config(root, "core.sparseCheckout")
     sparse_index_enabled = _read_git_boolean_config(root, "index.sparse")
 
-    partial_clone_remote = _read_optional_git_config(root, "extensions.partialClone")
-    partial_clone_enabled = (
-        partial_clone_remote is not None
-        and _read_git_boolean_config(root, f"remote.{partial_clone_remote}.promisor")
+    remotes_result = _run_git(
+        ["git", "-C", str(root), "remote"],
+        timeout=10,
     )
+    if remotes_result.returncode != 0:
+        detail = os.fsdecode(remotes_result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not list remotes for partial-clone detection: {detail or 'unknown Git error'}"
+        )
+    remote_names = sorted(os.fsdecode(remotes_result.stdout).splitlines())
+    promisor_remotes = [
+        remote
+        for remote in remote_names
+        if _read_git_boolean_config(root, f"remote.{remote}.promisor")
+    ]
+    partial_clone_enabled = bool(promisor_remotes)
+    partial_clone_remote = promisor_remotes[0] if promisor_remotes else None
     partial_clone_filter = (
         _read_optional_git_config(root, f"remote.{partial_clone_remote}.partialclonefilter")
         if partial_clone_remote is not None
