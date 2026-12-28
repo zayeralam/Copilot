@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from copilot import __version__
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.profile import detect_project_profile
+from copilot.status import inspect_working_tree
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -35,6 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="infer languages and manifests from file paths",
     )
     parser.add_argument(
+        "--status",
+        action="store_true",
+        help="include staged, unstaged, untracked, and conflicted path counts",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -47,11 +53,13 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     try:
         snapshot = inspect_repository(args.path)
+        profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
+        working_tree = (
+            inspect_working_tree(snapshot.root) if args.status or args.as_json else None
+        )
     except RepositoryInspectionError as exc:
         print(f"copilot: error: {exc}", file=sys.stderr)
         return 2
-
-    profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
 
     if args.as_json:
         payload = {
@@ -66,6 +74,18 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "languages": list(profile.languages),
                 "manifests": list(profile.manifests),
             }
+        if working_tree is not None:
+            payload["working_tree"] = {
+                "is_clean": working_tree.is_clean,
+                "staged_count": working_tree.staged_count,
+                "unstaged_count": working_tree.unstaged_count,
+                "untracked_count": working_tree.untracked_count,
+                "conflicted_count": working_tree.conflicted_count,
+                "entries": [
+                    {"status": entry.status, "path": entry.path}
+                    for entry in working_tree.entries
+                ],
+            }
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
@@ -78,6 +98,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifests = ", ".join(profile.manifests) if profile.manifests else "None detected"
         print(f"Languages: {languages}")
         print(f"Manifests: {manifests}")
+    if working_tree is not None:
+        print(f"Working tree clean: {'yes' if working_tree.is_clean else 'no'}")
+        print(
+            "Changes: "
+            f"{working_tree.staged_count} staged, "
+            f"{working_tree.unstaged_count} unstaged, "
+            f"{working_tree.untracked_count} untracked, "
+            f"{working_tree.conflicted_count} conflicted"
+        )
+        for entry in working_tree.entries:
+            print(f"  [{entry.status}] {entry.path}")
     if snapshot.files:
         print("\nFiles:")
         for file_path in snapshot.files:
