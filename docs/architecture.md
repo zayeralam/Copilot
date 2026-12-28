@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, versioned task-plan validation, guarded edit-proposal validation and previews, committed base-to-HEAD change reporting, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, and bounded report output. Task-plan drafting and validation are deterministic; edit previews read only the explicitly named target files and never write them. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, versioned task-plan validation, guarded edit-proposal validation and previews, committed base-to-HEAD change reporting, bounded Git reference inventory, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, and bounded report output. Task-plan drafting and validation are deterministic; edit previews read only the explicitly named target files and never write them. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -41,6 +41,10 @@ The task-plan validator accepts schema version 1 JSON with a bounded task descri
 ### Edit-proposal validator and previewer
 
 The edit-proposal validator accepts schema version 1 JSON with a bounded list of repository-relative UTF-8 file replacements. Every edit must include the expected SHA-256 digest of its target file. The previewer resolves each target within the repository, rejects symlinks and non-regular files, enforces file-size bounds, verifies the expected digest to detect stale context, and emits a unified diff. It does not write files or apply the proposal. The JSON Schema contract is published at docs/edit-proposal.schema.json.
+
+### Git reference inventory
+
+The reference inventory uses Git for-each-ref to enumerate local branches, remote-tracking branches, and tags. It returns object IDs and types, marks the current local branch, and parses upstream tracking counts when available. Output is bounded while preserving the total ref count. The operation is read-only and never fetches or updates refs.
 
 ### Committed change inspector
 
