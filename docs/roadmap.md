@@ -17,8 +17,8 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Identify common languages from file extensions.
 - [x] Identify common project manifests by file name.
 - [x] Produce a tracked and non-ignored untracked path inventory.
-- [x] Add integration and unit tests for repository discovery, filtering, profile inference, and CLI output.
-- [ ] Report working-tree status, including staged and unstaged changes.
+- [x] Report staged, unstaged, untracked, and conflicted path counts.
+- [x] Add integration and unit tests for inventory, profile inference, status parsing, and CLI output.
 - [ ] Add configurable limits for very large repositories.
 
 ## Phase 2 — Task planning
