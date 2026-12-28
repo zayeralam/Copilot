@@ -27,6 +27,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Supports human-readable and JSON output.
+- Provides `--check` for CI pipelines; it exits with code `0` for a clean working tree and `1` when changes are present.
 - Does not read repository file contents or modify the working tree.
 
 This is a repository-understanding foundation, not yet an AI-powered coding assistant. Task planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
@@ -75,6 +76,18 @@ Limit emitted file paths to 200 while retaining the total count:
 
 ```bash
 copilot --max-files 200
+```
+
+Fail a CI step when the working tree contains changes:
+
+```bash
+copilot --check
+```
+
+Combine the clean-tree check with machine-readable output:
+
+```bash
+copilot --check --json
 ```
 
 Print the complete machine-readable report:
