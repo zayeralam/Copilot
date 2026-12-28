@@ -117,7 +117,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "untracked_count": working_tree.untracked_count,
                 "conflicted_count": working_tree.conflicted_count,
                 "entries": [
-                    {"status": entry.status, "path": entry.path}
+                    {
+                        "status": entry.status,
+                        "path": entry.path,
+                        "original_path": entry.original_path,
+                    }
                     for entry in working_tree.entries
                 ],
             }
@@ -153,7 +157,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             f"{working_tree.conflicted_count} conflicted"
         )
         for entry in working_tree.entries:
-            print(f"  [{entry.status}] {entry.path}")
+            if entry.original_path is not None:
+                print(f"  [{entry.status}] {entry.original_path} -> {entry.path}")
+            else:
+                print(f"  [{entry.status}] {entry.path}")
     if history is not None:
         print("\nRecent commits:")
         for commit in history:
