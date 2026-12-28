@@ -1,4 +1,4 @@
-"""Read-only Git branch, upstream, and HEAD context."""
+"""Read-only Git branch, storage, and HEAD context."""
 
 from __future__ import annotations
 
@@ -11,13 +11,15 @@ from copilot.inspector import RepositoryInspectionError, _run_git
 
 @dataclass(frozen=True, slots=True)
 class RepositoryContext:
-    """Current branch, commit, and optional upstream divergence."""
+    """Current branch, commit, storage format, and optional upstream divergence."""
 
     branch: str | None
     head_sha: str | None
     upstream: str | None
     ahead_count: int | None
     behind_count: int | None
+    is_shallow: bool
+    object_format: str
 
     @property
     def is_detached(self) -> bool:
@@ -25,7 +27,7 @@ class RepositoryContext:
 
 
 def inspect_repository_context(repository_root: str | os.PathLike[str]) -> RepositoryContext:
-    """Read branch and upstream state without checking out or changing refs."""
+    """Read branch, storage format, and upstream state without changing Git state."""
     try:
         root = Path(repository_root).expanduser().resolve(strict=True)
     except (OSError, RuntimeError) as exc:
@@ -61,6 +63,33 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
             f"Git could not inspect HEAD: {detail or 'unknown Git error'}"
         )
 
+    shallow_result = _run_git(
+        ["git", "-C", str(root), "rev-parse", "--is-shallow-repository"],
+        timeout=10,
+    )
+    if shallow_result.returncode != 0:
+        detail = os.fsdecode(shallow_result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not inspect shallow-clone state: {detail or 'unknown Git error'}"
+        )
+    shallow_value = os.fsdecode(shallow_result.stdout).strip()
+    if shallow_value not in {"true", "false"}:
+        raise RepositoryInspectionError("Git returned an invalid shallow-repository state.")
+    is_shallow = shallow_value == "true"
+
+    object_format_result = _run_git(
+        ["git", "-C", str(root), "rev-parse", "--show-object-format"],
+        timeout=10,
+    )
+    if object_format_result.returncode != 0:
+        detail = os.fsdecode(object_format_result.stderr).strip()
+        raise RepositoryInspectionError(
+            f"Git could not inspect the object format: {detail or 'unknown Git error'}"
+        )
+    object_format = os.fsdecode(object_format_result.stdout).strip()
+    if object_format not in {"sha1", "sha256"}:
+        raise RepositoryInspectionError(f"Git returned an unsupported object format: {object_format}")
+
     upstream = None
     ahead_count = None
     behind_count = None
@@ -94,4 +123,6 @@ def inspect_repository_context(repository_root: str | os.PathLike[str]) -> Repos
         upstream=upstream,
         ahead_count=ahead_count,
         behind_count=behind_count,
+        is_shallow=is_shallow,
+        object_format=object_format,
     )

@@ -300,6 +300,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "upstream": repository_context.upstream,
                 "ahead_count": repository_context.ahead_count,
                 "behind_count": repository_context.behind_count,
+                "is_shallow": repository_context.is_shallow,
+                "object_format": repository_context.object_format,
             }
         if relevant_files is not None:
             payload["relevant_files"] = [
@@ -346,6 +348,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if repository_context is not None:
         print(f"Branch: {repository_context.branch or 'detached HEAD'}")
         print(f"HEAD: {repository_context.head_sha or 'No commits yet'}")
+        print(f"Shallow repository: {'yes' if repository_context.is_shallow else 'no'}")
+        print(f"Git object format: {repository_context.object_format}")
         if repository_context.upstream is not None:
             print(f"Upstream: {repository_context.upstream}")
             print(
