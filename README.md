@@ -16,7 +16,7 @@ The project is being developed in stages:
 
 ## Current functionality
 
-Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, and versioned task-plan validation.
+Copilot currently provides a read-only Git repository inventory, path-based project profile, branch/upstream context, working-tree status summary, staged/unstaged diff statistics, recent commit history, task-plan validation, and deterministic task-to-path ranking.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
@@ -31,6 +31,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Summarizes staged and unstaged textual changes separately using Git's diff-stat output.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
+- Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
 - Supports human-readable and JSON output.
 - Includes a schema version in JSON reports so automation can identify the report contract.
 - Validates version 1 task plans with bounded steps, unique identifiers, repository-relative file paths, and explicit validation criteria.
@@ -82,6 +83,16 @@ Show branch, HEAD, and upstream divergence:
 ```bash
 copilot --context
 ```
+
+Rank likely file paths for a task using repository path names only:
+
+```bash
+copilot --relevant-files "update JSON report schema"
+copilot --relevant-files "fix working tree status" --relevant-limit 10
+copilot --relevant-files "update JSON report schema" --json
+```
+
+The ranking is a transparent heuristic: filename token matches score above directory token matches. It is not semantic code search and does not inspect file contents.
 
 Validate a versioned task plan without inspecting a repository:
 
