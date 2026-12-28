@@ -54,6 +54,10 @@ The ignore-rule inspector sends repository-relative paths to git check-ignore th
 
 The submodule inspector parses NUL-delimited index entries and selects mode 160000 gitlinks. It reports each path, recorded commit object ID, and index stage, with bounded output. It does not initialize submodules, fetch their remotes, or inspect submodule working-tree contents.
 
+### Worktree inventory
+
+The worktree inspector parses NUL-delimited git worktree list --porcelain output. It reports each registered path, HEAD, branch, current/detached/bare state, and optional lock/prunable metadata. It never locks, unlocks, prunes, or checks out worktrees.
+
 ### Commit-object inspector
 
 The commit inspector resolves a user-supplied revision to a commit object, reads it with git cat-file, and parses the tree, parent list, author and committer headers, message, and signature-header presence. It distinguishes merge commits by parent count. Signature presence is metadata only; the inspector does not verify trust or validity.
