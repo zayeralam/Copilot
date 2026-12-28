@@ -12,6 +12,7 @@ from copilot.changes import inspect_changed_files
 from copilot.diff_summary import inspect_diff_summary
 from copilot.edits import EditProposalError, load_edit_proposal, preview_edit_proposal
 from copilot.history import inspect_recent_commits
+from copilot.ignore_rules import inspect_ignore_rules
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.plan import TaskPlanValidationError, load_task_plan
 from copilot.plan_builder import build_task_plan_draft
@@ -47,6 +48,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--refs-limit", type=int, default=100, metavar="N", help="maximum references to report (1–500)")
     parser.add_argument("--submodules", action="store_true", help="list indexed Git submodule entries without initializing them")
     parser.add_argument("--submodule-limit", type=int, default=100, metavar="N", help="maximum submodule entries to report (1–500)")
+    parser.add_argument("--explain-ignore", nargs="+", metavar="PATH", help="explain Git ignore decisions for repository-relative paths")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -81,6 +83,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.refs_limit != 100
             or args.submodules
             or args.submodule_limit != 100
+            or args.explain_ignore is not None
         )
         if incompatible_options:
             print(
@@ -143,6 +146,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.refs_limit != 100
             or args.submodules
             or args.submodule_limit != 100
+            or args.explain_ignore is not None
             or args.path != "."
         )
         if incompatible_options:
@@ -184,6 +188,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.refs_limit != 100
             or args.submodules
             or args.submodule_limit != 100
+            or args.explain_ignore is not None
         )
         if incompatible_options:
             print(
@@ -279,6 +284,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         submodule_inventory = (
             inspect_submodules(snapshot.root, limit=args.submodule_limit)
             if args.submodules
+            else None
+        )
+        ignore_checks = (
+            inspect_ignore_rules(snapshot.root, args.explain_ignore)
+            if args.explain_ignore is not None
             else None
         )
         history = (
@@ -382,6 +392,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for item in submodule_inventory.submodules
                 ],
             }
+        if ignore_checks is not None:
+            payload["ignore_checks"] = [
+                {
+                    "path": check.path,
+                    "ignored": check.ignored,
+                    "source": check.source,
+                    "line_number": check.line_number,
+                    "pattern": check.pattern,
+                }
+                for check in ignore_checks
+            ]
         if change_set is not None:
             payload["changed_files"] = {
                 "base_ref": change_set.base_ref,
@@ -481,6 +502,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(f"  {item.path} -> {item.commit_sha} (index stage {item.stage})")
         if submodule_inventory.truncated:
             print(f"  ... {submodule_inventory.total_count - len(submodule_inventory.submodules)} submodules omitted")
+    if ignore_checks is not None:
+        print("\nGit ignore decisions:")
+        for check in ignore_checks:
+            print(f"  {check.path} — Ignored: {'yes' if check.ignored else 'no'}")
+            if check.source is not None and check.line_number is not None:
+                print(f"    Rule: {check.source}:{check.line_number} ({check.pattern})")
     if change_set is not None:
         print(f"\nCommitted changes from {change_set.base_ref}:")
         if change_set.files:

@@ -36,6 +36,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Lists committed additions, modifications, deletions, and renames between a base revision and HEAD.
 - Inventories local branches, remote-tracking branches, and tags with object IDs, current-branch markers, and upstream divergence where available.
 - Lists indexed submodule gitlinks with their recorded commit IDs without initializing or updating submodules.
+- Explains Git ignore decisions, including the matching source file, line number, and negation rule where applicable.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Ranks candidate repository paths against task descriptions using deterministic filename/directory token matching; it does not read file contents.
@@ -146,6 +147,15 @@ copilot --submodules --submodule-limit 25 --json
 ```
 
 This reports the committed gitlink path, object ID, and index stage. It does not initialize submodules, fetch their repositories, or inspect their contents.
+
+Explain why paths are or are not ignored:
+
+```bash
+copilot --explain-ignore build.log src/main.py
+copilot --explain-ignore build.log src/main.py --json
+```
+
+Git evaluates the repository's ignore rules, including nested .gitignore files and negations. The command reports the matching rule without changing ignore configuration.
 
 Validate a versioned task plan without inspecting a repository:
 

@@ -26,7 +26,12 @@ class RepositorySnapshot:
         return len(self.files)
 
 
-def _run_git(arguments: list[str], *, timeout: int) -> subprocess.CompletedProcess[bytes]:
+def _run_git(
+    arguments: list[str],
+    *,
+    timeout: int,
+    input_data: bytes | None = None,
+) -> subprocess.CompletedProcess[bytes]:
     try:
         return subprocess.run(
             arguments,
@@ -34,6 +39,7 @@ def _run_git(arguments: list[str], *, timeout: int) -> subprocess.CompletedProce
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             timeout=timeout,
+            input=input_data,
         )
     except FileNotFoundError as exc:
         raise RepositoryInspectionError("Git is not installed or is not available on PATH.") from exc
