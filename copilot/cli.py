@@ -325,7 +325,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             "files": list(displayed_files),
         }
         if profile is not None:
-            payload["profile"] = {"languages": list(profile.languages), "manifests": list(profile.manifests)}
+            payload["profile"] = {
+                "languages": list(profile.languages),
+                "manifests": list(profile.manifests),
+                "test_tools": list(profile.test_tools),
+                "ci_systems": list(profile.ci_systems),
+            }
         if working_tree is not None:
             payload["working_tree"] = {
                 "is_clean": working_tree.is_clean,
@@ -466,8 +471,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if profile is not None:
         languages = ", ".join(profile.languages) if profile.languages else "Not detected"
         manifests = ", ".join(profile.manifests) if profile.manifests else "None detected"
+        test_tools = ", ".join(profile.test_tools) if profile.test_tools else "Not detected"
+        ci_systems = ", ".join(profile.ci_systems) if profile.ci_systems else "Not detected"
         print(f"Languages: {languages}")
         print(f"Manifests: {manifests}")
+        print(f"Test tools: {test_tools}")
+        print(f"CI systems: {ci_systems}")
     if repository_context is not None:
         print(f"Branch: {repository_context.branch or 'detached HEAD'}")
         print(f"HEAD: {repository_context.head_sha or 'No commits yet'}")
