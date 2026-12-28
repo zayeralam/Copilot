@@ -24,6 +24,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Respects Git's standard ignore rules.
 - Infers common languages from source extensions and common manifests, lockfiles, and tool configuration filenames.
 - Recognizes compiled, scripting, data, infrastructure, and query languages through path extensions.
+- Detects common test runners and frameworks from configuration filenames, plus CI systems from workflow paths.
 - Reports the current branch, full HEAD commit SHA, configured upstream, and ahead/behind counts.
 - Reports whether the repository is shallow and whether Git uses SHA-1 or SHA-256 object IDs.
 - Identifies linked worktrees and reports their per-worktree Git directory and shared common Git directory.
@@ -70,11 +71,13 @@ Inspect the current repository:
 copilot
 ```
 
-Include a language and manifest summary:
+Include a language, manifest, test-tool, and CI-system summary:
 
 ```bash
 copilot --profile
 ```
+
+Tooling detection is path-based and intentionally conservative; it does not parse dependency manifests or workflow contents.
 
 Include working-tree status:
 
