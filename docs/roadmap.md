@@ -1,0 +1,59 @@
+# Roadmap
+
+This roadmap tracks intended work. An item is complete only when the implementation, tests, and documentation support it.
+
+## Phase 0 — Foundation
+
+- [x] Define product direction and trust principles.
+- [x] Document proposed component boundaries and data flow.
+- [ ] Select implementation language and supported operating systems.
+- [ ] Define configuration and privacy defaults.
+- [ ] Add a minimal project scaffold and automated checks.
+
+## Phase 1 — Read-only repository understanding
+
+- [ ] Detect repository root and Git worktree state.
+- [ ] Respect Git ignore rules and common generated-file exclusions.
+- [ ] Summarize project manifests, languages, and test commands.
+- [ ] Produce a bounded repository map.
+- [ ] Add unit tests for path filtering and repository discovery.
+
+## Phase 2 — Task planning
+
+- [ ] Define a versioned task-plan schema.
+- [ ] Identify relevant files from a task description.
+- [ ] Record assumptions and unresolved questions.
+- [ ] Present ordered steps with validation criteria.
+- [ ] Test malformed, incomplete, and ambiguous plans.
+
+## Phase 3 — Reviewable edits
+
+- [ ] Define an edit proposal format.
+- [ ] Detect files changed after context collection.
+- [ ] Apply approved edits without replacing unrelated work.
+- [ ] Produce a unified diff before acceptance.
+- [ ] Test conflict and interrupted-write handling.
+
+## Phase 4 — Verification
+
+- [ ] Discover project-specific validation commands conservatively.
+- [ ] Require approval for commands outside an allowlist.
+- [ ] Capture exit codes, output, and execution duration.
+- [ ] Distinguish passed, failed, skipped, and unavailable checks.
+- [ ] Add deterministic tests using temporary repositories.
+
+## Phase 5 — Optional model providers
+
+- [ ] Define a provider-neutral interface.
+- [ ] Add explicit provider configuration.
+- [ ] Keep secrets out of logs and repository files.
+- [ ] Support offline operation for non-model features.
+- [ ] Test provider failures, timeouts, and invalid responses.
+
+## Release readiness
+
+- [ ] Publish installation and upgrade instructions.
+- [ ] Document supported environments and limitations.
+- [ ] Add security and privacy review.
+- [ ] Establish versioning and release automation.
+- [ ] Verify a clean install from a tagged release.
