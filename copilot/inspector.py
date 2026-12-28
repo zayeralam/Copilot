@@ -26,6 +26,23 @@ class RepositorySnapshot:
         return len(self.files)
 
 
+def _run_git(arguments: list[str], *, timeout: int) -> subprocess.CompletedProcess[bytes]:
+    try:
+        return subprocess.run(
+            arguments,
+            check=False,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=timeout,
+        )
+    except FileNotFoundError as exc:
+        raise RepositoryInspectionError("Git is not installed or is not available on PATH.") from exc
+    except subprocess.TimeoutExpired as exc:
+        raise RepositoryInspectionError(f"Git command timed out: {arguments[2:]}") from exc
+    except OSError as exc:
+        raise RepositoryInspectionError(f"Unable to start Git: {exc}") from exc
+
+
 def inspect_repository(path: str | os.PathLike[str] = ".") -> RepositorySnapshot:
     """Return Git-tracked and non-ignored untracked paths without reading file contents.
 
@@ -45,21 +62,10 @@ def inspect_repository(path: str | os.PathLike[str] = ".") -> RepositorySnapshot
     if not requested_path.is_dir():
         raise RepositoryInspectionError(f"Repository path is not a directory: {requested_path}")
 
-    try:
-        root_result = subprocess.run(
-            ["git", "-C", str(requested_path), "rev-parse", "--show-toplevel"],
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=10,
-        )
-    except FileNotFoundError as exc:
-        raise RepositoryInspectionError("Git is not installed or is not available on PATH.") from exc
-    except subprocess.TimeoutExpired as exc:
-        raise RepositoryInspectionError("Git repository discovery timed out.") from exc
-    except OSError as exc:
-        raise RepositoryInspectionError(f"Unable to start Git: {exc}") from exc
-
+    root_result = _run_git(
+        ["git", "-C", str(requested_path), "rev-parse", "--show-toplevel"],
+        timeout=10,
+    )
     if root_result.returncode != 0:
         detail = os.fsdecode(root_result.stderr).strip()
         message = "The selected directory is not inside a Git repository."
@@ -73,43 +79,27 @@ def inspect_repository(path: str | os.PathLike[str] = ".") -> RepositorySnapshot
 
     root = Path(root_text).resolve()
 
-    try:
-        listing_result = subprocess.run(
-            [
-                "git",
-                "-C",
-                str(root),
-                "ls-files",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-                "-z",
-            ],
-            check=False,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=20,
-        )
-    except subprocess.TimeoutExpired as exc:
-        raise RepositoryInspectionError("Git file inventory timed out.") from exc
-    except OSError as exc:
-        raise RepositoryInspectionError(f"Unable to list repository files: {exc}") from exc
-
+    listing_result = _run_git(
+        [
+            "git",
+            "-C",
+            str(root),
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "-z",
+        ],
+        timeout=20,
+    )
     if listing_result.returncode != 0:
         detail = os.fsdecode(listing_result.stderr).strip()
         raise RepositoryInspectionError(
             f"Git could not list repository files: {detail or 'unknown Git error'}"
         )
 
-    raw_paths = [item for item in listing_result.stdout.split(b"\0") if item]
-    decoded_paths = [os.fsdecode(item).replace("\\", "/") for item in raw_paths]
-    unique_paths = tuple(sorted(set(decoded_paths), key=str.casefold))
-
-    tracked_result = subprocess.run(
+    tracked_result = _run_git(
         ["git", "-C", str(root), "ls-files", "--cached", "-z"],
-        check=False,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
         timeout=20,
     )
     if tracked_result.returncode != 0:
@@ -118,12 +108,14 @@ def inspect_repository(path: str | os.PathLike[str] = ".") -> RepositorySnapshot
             f"Git could not count tracked files: {detail or 'unknown Git error'}"
         )
 
+    raw_paths = [item for item in listing_result.stdout.split(b"\0") if item]
+    decoded_paths = [os.fsdecode(item).replace("\\", "/") for item in raw_paths]
+    unique_paths = tuple(sorted(set(decoded_paths), key=str.casefold))
     tracked_paths = {item for item in tracked_result.stdout.split(b"\0") if item}
-    tracked_count = len(tracked_paths)
 
     return RepositorySnapshot(
         root=root,
         files=unique_paths,
-        tracked_count=tracked_count,
-        untracked_count=max(0, len(unique_paths) - tracked_count),
+        tracked_count=len(tracked_paths),
+        untracked_count=max(0, len(unique_paths) - len(tracked_paths)),
     )
