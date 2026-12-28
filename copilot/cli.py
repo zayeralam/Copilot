@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from copilot import __version__
+from copilot.diff_summary import inspect_diff_summary
 from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.profile import detect_project_profile
@@ -26,6 +27,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--json", action="store_true", dest="as_json", help="print the inventory as JSON")
     parser.add_argument("--profile", action="store_true", help="infer languages and manifests from file paths")
     parser.add_argument("--status", action="store_true", help="include staged, unstaged, untracked, and conflicted path counts")
+    parser.add_argument("--diff-stat", action="store_true", help="show staged and unstaged diff statistics")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -51,6 +53,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         working_tree = (
             inspect_working_tree(snapshot.root)
             if args.status or args.check or args.as_json
+            else None
+        )
+        diff_summary = (
+            inspect_diff_summary(snapshot.root)
+            if args.diff_stat or args.as_json
             else None
         )
         history = (
@@ -90,6 +97,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for entry in working_tree.entries
                 ],
             }
+        if diff_summary is not None:
+            payload["diff_summary"] = {
+                "is_empty": diff_summary.is_empty,
+                "staged": diff_summary.staged,
+                "unstaged": diff_summary.unstaged,
+            }
         if args.check:
             payload["check_passed"] = working_tree.is_clean
         if history is not None:
@@ -123,6 +136,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  [{entry.status}] {entry.original_path} -> {entry.path}")
             else:
                 print(f"  [{entry.status}] {entry.path}")
+    if diff_summary is not None:
+        print("\nDiff statistics:")
+        print("Staged:")
+        print(diff_summary.staged or "  No staged content changes.")
+        print("Unstaged:")
+        print(diff_summary.unstaged or "  No unstaged content changes.")
     if args.check:
         print(f"Clean-tree check: {'passed' if working_tree.is_clean else 'failed'}")
     if history is not None:

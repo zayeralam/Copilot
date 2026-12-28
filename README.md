@@ -16,7 +16,7 @@ The project is being developed in stages:
 
 ## Current functionality
 
-Copilot currently provides a read-only Git repository inventory, path-based project profile, working-tree status summary, and recent commit history.
+Copilot currently provides a read-only Git repository inventory, path-based project profile, working-tree status summary, staged/unstaged diff statistics, and recent commit history.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
@@ -24,12 +24,13 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Infers common languages and project manifests from file names and extensions without opening project files.
 - Reports staged, unstaged, untracked, and conflicted path counts.
 - Preserves both source and destination paths for Git rename/copy status records.
+- Summarizes staged and unstaged textual changes separately using Git's diff-stat output.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Can cap the number of paths emitted in a report.
 - Supports human-readable and JSON output.
 - Includes a schema version in JSON reports so automation can identify the report contract.
 - Provides `--check` for CI pipelines; it exits with code `0` for a clean working tree and `1` when changes are present.
-- Does not read repository file contents or modify the working tree.
+- Does not modify the working tree.
 
 This is a repository-understanding foundation, not yet an AI-powered coding assistant. Task planning, edit proposals, verification orchestration, and model-provider integrations remain on the roadmap.
 
@@ -66,6 +67,12 @@ Include working-tree status:
 copilot --status
 ```
 
+Show staged and unstaged change summaries:
+
+```bash
+copilot --diff-stat
+```
+
 Show the five most recent commits, or choose a limit up to 100:
 
 ```bash
@@ -97,7 +104,7 @@ Print the complete machine-readable report:
 copilot --json
 ```
 
-JSON reports currently use schema version `1`, exposed as the top-level `schema_version` integer. Consumers should check this value before relying on fields; incompatible report changes will require a schema-version increment.
+JSON reports currently use schema version `1`, exposed as the top-level `schema_version` integer. Consumers should check this value before relying on fields; incompatible report changes will require a schema-version increment. JSON reports include staged and unstaged diff-stat strings under `diff_summary`.
 
 The module entry point is also available:
 

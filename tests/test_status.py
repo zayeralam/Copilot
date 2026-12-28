@@ -10,6 +10,7 @@ import tempfile
 import unittest
 
 from copilot.cli import main
+from copilot.diff_summary import inspect_diff_summary
 from copilot.status import inspect_working_tree
 
 
@@ -124,6 +125,45 @@ class WorkingTreeStatusTests(unittest.TestCase):
         payload = json.loads(output.getvalue())
         self.assertFalse(payload["check_passed"])
         self.assertFalse(payload["working_tree"]["is_clean"])
+
+    def test_diff_summary_separates_staged_and_unstaged_changes(self) -> None:
+        (self.root / "tracked.txt").write_text("staged content\n", encoding="utf-8")
+        self.run_git("add", "tracked.txt")
+        (self.root / "tracked.txt").write_text("unstaged content\n", encoding="utf-8")
+
+        summary = inspect_diff_summary(self.root)
+
+        self.assertIn("tracked.txt", summary.staged)
+        self.assertIn("tracked.txt", summary.unstaged)
+        self.assertFalse(summary.is_empty)
+
+    def test_diff_summary_is_empty_for_clean_repository(self) -> None:
+        summary = inspect_diff_summary(self.root)
+        self.assertTrue(summary.is_empty)
+        self.assertEqual(summary.staged, "")
+        self.assertEqual(summary.unstaged, "")
+
+    def test_json_cli_includes_diff_summary(self) -> None:
+        (self.root / "tracked.txt").write_text("changed\n", encoding="utf-8")
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--json"])
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output.getvalue())
+        self.assertFalse(payload["diff_summary"]["is_empty"])
+        self.assertIn("tracked.txt", payload["diff_summary"]["unstaged"])
+
+    def test_diff_stat_option_prints_both_sections(self) -> None:
+        (self.root / "tracked.txt").write_text("changed\n", encoding="utf-8")
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--diff-stat"])
+
+        self.assertEqual(exit_code, 0)
+        self.assertIn("Diff statistics:", output.getvalue())
+        self.assertIn("Unstaged:", output.getvalue())
+        self.assertIn("tracked.txt", output.getvalue())
 
 
 if __name__ == "__main__":
