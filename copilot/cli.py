@@ -8,6 +8,7 @@ import sys
 from collections.abc import Sequence
 
 from copilot import __version__
+from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.profile import detect_project_profile
 from copilot.status import inspect_working_tree
@@ -41,6 +42,15 @@ def build_parser() -> argparse.ArgumentParser:
         help="include staged, unstaged, untracked, and conflicted path counts",
     )
     parser.add_argument(
+        "--history",
+        nargs="?",
+        const=5,
+        default=None,
+        type=int,
+        metavar="N",
+        help="include the N most recent commits (default: 5; maximum: 100)",
+    )
+    parser.add_argument(
         "--version",
         action="version",
         version=f"%(prog)s {__version__}",
@@ -57,7 +67,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         working_tree = (
             inspect_working_tree(snapshot.root) if args.status or args.as_json else None
         )
-    except RepositoryInspectionError as exc:
+        history = (
+            inspect_recent_commits(
+                snapshot.root,
+                limit=args.history if args.history is not None else 5,
+            )
+            if args.history is not None or args.as_json
+            else None
+        )
+    except (RepositoryInspectionError, ValueError) as exc:
         print(f"copilot: error: {exc}", file=sys.stderr)
         return 2
 
@@ -86,6 +104,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                     for entry in working_tree.entries
                 ],
             }
+        if history is not None:
+            payload["recent_commits"] = [
+                {
+                    "sha": commit.sha,
+                    "author": commit.author,
+                    "authored_at": commit.authored_at,
+                    "subject": commit.subject,
+                }
+                for commit in history
+            ]
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0
 
@@ -109,6 +137,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         for entry in working_tree.entries:
             print(f"  [{entry.status}] {entry.path}")
+    if history is not None:
+        print("\nRecent commits:")
+        for commit in history:
+            print(f"  {commit.sha[:8]}  {commit.authored_at}  {commit.subject}")
     if snapshot.files:
         print("\nFiles:")
         for file_path in snapshot.files:

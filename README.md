@@ -16,13 +16,14 @@ The project is being developed in stages:
 
 ## Current functionality
 
-Copilot currently provides a read-only Git repository inventory, path-based project profile, and working-tree status summary.
+Copilot currently provides a read-only Git repository inventory, path-based project profile, working-tree status summary, and recent commit history.
 
 - Detects the Git repository root from the selected directory or a nested directory.
 - Lists tracked files and non-ignored untracked files.
 - Respects Git's standard ignore rules.
 - Infers common languages and project manifests from file names and extensions without opening project files.
 - Reports staged, unstaged, untracked, and conflicted path counts.
+- Shows recent commit subjects, authors, dates, and abbreviated SHAs.
 - Supports human-readable and JSON output.
 - Does not read repository file contents or modify the working tree.
 
@@ -59,6 +60,13 @@ Include working-tree status:
 
 ```bash
 copilot --status
+```
+
+Show the five most recent commits, or choose a limit up to 100:
+
+```bash
+copilot --history
+copilot --history 10
 ```
 
 Print the complete machine-readable report:
