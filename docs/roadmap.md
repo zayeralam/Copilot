@@ -17,7 +17,8 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Identify common languages from file extensions.
 - [x] Identify common project manifests by file name.
 - [x] Produce a tracked and non-ignored untracked path inventory.
-- [x] Report the current branch and full HEAD commit, including detached and unborn states.
+- [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
+- [x] Handle detached-HEAD and unborn-branch states explicitly.
 - [x] Report staged, unstaged, untracked, and conflicted path counts.
 - [x] Provide a CI-friendly clean-working-tree check with stable exit codes.
 - [x] Preserve both paths for Git rename and copy status records.
