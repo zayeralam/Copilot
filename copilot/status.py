@@ -15,6 +15,7 @@ class WorkingTreeEntry:
 
     status: str
     path: str
+    original_path: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,7 +81,23 @@ def inspect_working_tree(repository_root: str | os.PathLike[str]) -> WorkingTree
 
         status = record[:2].decode("ascii", errors="replace")
         path = os.fsdecode(record[3:]).replace("\\", "/")
-        entries.append(WorkingTreeEntry(status=status, path=path))
+        original_path = None
+
+        if "R" in status or "C" in status:
+            if index >= len(records) or not records[index]:
+                raise RepositoryInspectionError(
+                    "Git returned an incomplete rename or copy status record."
+                )
+            original_path = os.fsdecode(records[index]).replace("\\", "/")
+            index += 1
+
+        entries.append(
+            WorkingTreeEntry(
+                status=status,
+                path=path,
+                original_path=original_path,
+            )
+        )
 
         if status == "??":
             untracked_count += 1
@@ -91,10 +108,6 @@ def inspect_working_tree(repository_root: str | os.PathLike[str]) -> WorkingTree
                 unstaged_count += 1
             if "U" in status or status in {"AA", "DD"}:
                 conflicted_count += 1
-
-        if "R" in status or "C" in status:
-            if index < len(records):
-                index += 1
 
     return WorkingTreeStatus(
         staged_count=staged_count,
