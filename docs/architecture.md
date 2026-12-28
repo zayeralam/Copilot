@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, committed base-to-HEAD change reporting, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and versioned task-plan validation. Task-plan drafting and validation are deterministic and do not inspect source contents or execute listed commands. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, deterministic task-plan drafting, versioned task-plan validation, guarded edit-proposal validation and previews, committed base-to-HEAD change reporting, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, and bounded report output. Task-plan drafting and validation are deterministic; edit previews read only the explicitly named target files and never write them. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, a bounded recent commit history, and committed changes relative to a supplied base revision. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --draft-plan mode creates a deterministic plan scaffold from repository paths.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, a bounded recent commit history, and committed changes relative to a supplied base revision. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --draft-plan mode creates a deterministic plan scaffold from repository paths. The --preview-edit mode validates a proposal and emits a unified diff without applying it.
 
 ### Repository inspector
 
@@ -33,6 +33,14 @@ The ranker tokenizes a task description and candidate repository paths. Filename
 ### Deterministic task-plan builder
 
 The builder turns a task description and ranked candidate paths into a generic three-step plan scaffold: inspect candidates, design a focused change, and verify/review. It records assumptions that candidates came from path names only and that validation commands must be selected from the target repository's own configuration. It does not claim to understand source code, does not invent runnable test commands, and does not execute anything.
+
+### Task-plan validator
+
+The task-plan validator accepts schema version 1 JSON with a bounded task description, assumptions, and ordered steps. It rejects unknown fields, duplicate step identifiers and duplicate JSON object keys, invalid field types, oversized documents, and absolute or parent-traversal file paths. Validation commands remain descriptive data; the validator never executes them. The JSON Schema contract is published at docs/task-plan.schema.json.
+
+### Edit-proposal validator and previewer
+
+The edit-proposal validator accepts schema version 1 JSON with a bounded list of repository-relative UTF-8 file replacements. Every edit must include the expected SHA-256 digest of its target file. The previewer resolves each target within the repository, rejects symlinks and non-regular files, enforces file-size bounds, verifies the expected digest to detect stale context, and emits a unified diff. It does not write files or apply the proposal. The JSON Schema contract is published at docs/edit-proposal.schema.json.
 
 ### Committed change inspector
 
@@ -54,10 +62,6 @@ The diff summary inspector invokes Git separately for the index diff and working
 
 The history inspector retrieves a caller-bounded number of recent commit summaries using Git's formatted log output. It returns commit IDs, authors, author timestamps, and subjects without checking out revisions or changing refs.
 
-### Task-plan validator
-
-The task-plan validator accepts schema version 1 JSON with a bounded task description, assumptions, and ordered steps. It rejects unknown fields, duplicate step identifiers and duplicate JSON object keys, invalid field types, oversized documents, and absolute or parent-traversal file paths. Validation commands remain descriptive data; the validator never executes them. The JSON Schema contract is published at docs/task-plan.schema.json.
-
 ## Proposed component boundaries
 
 ### Context builder
@@ -70,7 +74,7 @@ A future source-aware planner will improve on the generic deterministic scaffold
 
 ### Change engine
 
-The change engine will apply only approved edits. It should reject stale file fingerprints, preserve unrelated modifications, and write through temporary files where practical.
+The change engine will apply only approved edits. It should reject stale file fingerprints, preserve unrelated modifications, and write through temporary files where practical. The current edit proposal format is preview-only and does not apply changes.
 
 ### Verification runner
 
