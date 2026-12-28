@@ -28,6 +28,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Reports whether the repository is shallow and whether Git uses SHA-1 or SHA-256 object IDs.
 - Identifies linked worktrees and reports their per-worktree Git directory and shared common Git directory.
 - Detects sparse-checkout and sparse-index configuration so partial working-tree layouts are visible in reports.
+- Detects partial clones and reports their promisor remote and configured object filter.
 - Handles detached-HEAD and unborn-branch states explicitly.
 - Reports staged, unstaged, untracked, and conflicted path counts.
 - Preserves both source and destination paths for Git rename/copy status records.
@@ -83,7 +84,7 @@ Show staged and unstaged change summaries:
 copilot --diff-stat
 ```
 
-Show branch, HEAD, upstream divergence, shallow-clone state, object format, linked-worktree metadata, and sparse-checkout state:
+Show branch, HEAD, upstream divergence, shallow-clone state, object format, linked-worktree, sparse-checkout, and partial-clone metadata:
 
 ```bash
 copilot --context
