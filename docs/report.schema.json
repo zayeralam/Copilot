@@ -168,6 +168,40 @@
         }
       }
     },
+    "conflicts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_count", "displayed_count", "truncated", "items"],
+      "properties": {
+        "total_count": {"type": "integer", "minimum": 0},
+        "displayed_count": {"type": "integer", "minimum": 0},
+        "truncated": {"type": "boolean"},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "stages"],
+            "properties": {
+              "path": {"type": "string"},
+              "stages": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["stage", "mode", "object_sha"],
+                  "properties": {
+                    "stage": {"type": "integer", "minimum": 1, "maximum": 3},
+                    "mode": {"type": "string"},
+                    "object_sha": {"type": "string"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "commit_details": {
       "type": "object",
       "additionalProperties": false,
