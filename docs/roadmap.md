@@ -17,7 +17,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Identify common languages from source extensions and ecosystem manifests.
 - [x] Recognize common lockfiles and tool configuration files for project profiling.
 - [x] Cover compiled, scripting, data/query, and infrastructure language extensions.
-- [x] Produce a tracked and non-ignored untracked path inventory.
+- [x] Produce a tracked and non-ignored path inventory.
 - [x] Preserve unusual Git path characters, including tabs, newlines, Unicode, and POSIX backslashes.
 - [x] Report the current branch, full HEAD commit, configured upstream, and ahead/behind counts.
 - [x] Handle detached-HEAD and unborn-branch states explicitly.
@@ -36,7 +36,7 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Define and publish a versioned task-plan schema.
 - [x] Validate task-plan structure, identifiers, field bounds, and repository-relative paths.
 - [x] Reject duplicate JSON keys and malformed or unsupported plan documents.
-- [ ] Identify relevant files from a task description.
+- [x] Rank candidate repository paths from a task description using deterministic filename/directory token matching.
 - [ ] Record assumptions and unresolved questions during plan generation.
 - [ ] Present generated ordered steps with validation criteria.
 - [ ] Test ambiguous task descriptions and incomplete generated plans.

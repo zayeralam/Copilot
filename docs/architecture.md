@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and versioned task-plan validation. Task-plan validation is deterministic and does not execute listed commands. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling from a broad set of source extensions and common manifests/lockfiles, deterministic task-to-path ranking, repository branch/HEAD/upstream context, working-tree status inspection, staged/unstaged diff summaries, recent commit history inspection, bounded report output, and versioned task-plan validation. Task-plan validation and path ranking are deterministic and do not execute listed commands. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate `--validate-plan` mode validates a plan file without requiring a Git repository.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, branch/HEAD/upstream context, working-tree status, staged/unstaged diff statistics, and a bounded recent commit history. It can cap the number of emitted file paths while retaining the full inventory count. The cap limits report size; the current inventory is still collected before truncation. JSON output carries an explicit schema version. The separate --validate-plan mode validates a plan file without requiring a Git repository. The --relevant-files option reports ranked path candidates for a task description.
 
 ### Repository inspector
 
@@ -25,6 +25,10 @@ The inspector uses Git's read-only commands to discover the repository root and 
 ### Project profiler
 
 The profiler infers likely languages from known source-file extensions and common manifest, lockfile, and tool-configuration basenames. Its extension map covers compiled languages, scripting languages, data/query languages, and infrastructure definitions. It does not open or parse project files, execute build tools, or make network requests. Results are path-based signals, not a guarantee that every detected language is actively used.
+
+### Task-to-path ranker
+
+The ranker tokenizes a task description and candidate repository paths. Filename token matches receive more weight than directory token matches; results are sorted deterministically and include matched terms and a numeric score. It does not read source files or use a model, so it is a transparent candidate-selection heuristic rather than semantic code search.
 
 ### Repository context inspector
 
@@ -44,7 +48,7 @@ The history inspector retrieves a caller-bounded number of recent commit summari
 
 ### Task-plan validator
 
-The task-plan validator accepts schema version 1 JSON with a bounded task description, assumptions, and ordered steps. It rejects unknown fields, duplicate step identifiers and duplicate JSON object keys, invalid field types, oversized documents, and absolute or parent-traversal file paths. Validation commands remain descriptive data; the validator never executes them. The JSON Schema contract is published at `docs/task-plan.schema.json`.
+The task-plan validator accepts schema version 1 JSON with a bounded task description, assumptions, and ordered steps. It rejects unknown fields, duplicate step identifiers and duplicate JSON object keys, invalid field types, oversized documents, and absolute or parent-traversal file paths. Validation commands remain descriptive data; the validator never executes them. The JSON Schema contract is published at docs/task-plan.schema.json.
 
 ## Proposed component boundaries
 
