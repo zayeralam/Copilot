@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 import json
 import shutil
 import subprocess
@@ -46,22 +48,16 @@ class RepositoryInspectorTests(unittest.TestCase):
 
     def test_inventory_includes_tracked_and_non_ignored_untracked_paths(self) -> None:
         snapshot = inspect_repository(self.root)
-
         self.assertEqual(snapshot.root, self.root.resolve())
         self.assertEqual(snapshot.tracked_count, 2)
         self.assertEqual(snapshot.untracked_count, 1)
-        self.assertEqual(
-            set(snapshot.files),
-            {".gitignore", "tracked.txt", "untracked.txt"},
-        )
+        self.assertEqual(set(snapshot.files), {".gitignore", "tracked.txt", "untracked.txt"})
         self.assertNotIn("ignored.log", snapshot.files)
 
     def test_directory_inside_repository_resolves_to_repository_root(self) -> None:
         nested = self.root / "nested"
         nested.mkdir()
-
         snapshot = inspect_repository(nested)
-
         self.assertEqual(snapshot.root, self.root.resolve())
 
     def test_non_repository_directory_is_rejected(self) -> None:
@@ -70,19 +66,13 @@ class RepositoryInspectorTests(unittest.TestCase):
                 inspect_repository(other_directory)
 
     def test_file_path_is_rejected(self) -> None:
-        file_path = self.root / "tracked.txt"
-
         with self.assertRaises(RepositoryInspectionError):
-            inspect_repository(file_path)
+            inspect_repository(self.root / "tracked.txt")
 
     def test_json_cli_emits_machine_readable_inventory(self) -> None:
-        from io import StringIO
-        from contextlib import redirect_stdout
-
         output = StringIO()
         with redirect_stdout(output):
             exit_code = main([str(self.root), "--json"])
-
         self.assertEqual(exit_code, 0)
         payload = json.loads(output.getvalue())
         self.assertEqual(payload["tracked_count"], 2)
@@ -90,16 +80,30 @@ class RepositoryInspectorTests(unittest.TestCase):
         self.assertIn("untracked.txt", payload["files"])
 
     def test_cli_returns_error_for_non_repository(self) -> None:
-        from contextlib import redirect_stderr
-        from io import StringIO
-
         with tempfile.TemporaryDirectory() as other_directory:
             errors = StringIO()
             with redirect_stderr(errors):
                 exit_code = main([other_directory])
-
         self.assertEqual(exit_code, 2)
         self.assertIn("not inside a Git repository", errors.getvalue())
+
+    def test_max_files_bounds_json_paths_and_reports_truncation(self) -> None:
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--json", "--max-files", "2"])
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["total_count"], 3)
+        self.assertEqual(payload["displayed_count"], 2)
+        self.assertTrue(payload["files_truncated"])
+        self.assertEqual(len(payload["files"]), 2)
+
+    def test_invalid_max_files_limit_returns_error(self) -> None:
+        errors = StringIO()
+        with redirect_stderr(errors):
+            exit_code = main([str(self.root), "--max-files", "0"])
+        self.assertEqual(exit_code, 2)
+        self.assertIn("between 1 and 10000", errors.getvalue())
 
 
 if __name__ == "__main__":

@@ -24,6 +24,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Infers common languages and project manifests from file names and extensions without opening project files.
 - Reports staged, unstaged, untracked, and conflicted path counts.
 - Shows recent commit subjects, authors, dates, and abbreviated SHAs.
+- Can cap the number of paths emitted in a report.
 - Supports human-readable and JSON output.
 - Does not read repository file contents or modify the working tree.
 
@@ -67,6 +68,12 @@ Show the five most recent commits, or choose a limit up to 100:
 ```bash
 copilot --history
 copilot --history 10
+```
+
+Limit emitted file paths to 200 while retaining the total count:
+
+```bash
+copilot --max-files 200
 ```
 
 Print the complete machine-readable report:

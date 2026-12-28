@@ -20,7 +20,8 @@ This roadmap tracks intended work. An item is complete only when the implementat
 - [x] Report staged, unstaged, untracked, and conflicted path counts.
 - [x] Summarize a bounded number of recent commits.
 - [x] Add integration and unit tests for inventory, profile inference, status parsing, history parsing, and CLI output.
-- [ ] Add configurable limits for very large repositories.
+- [x] Bound emitted file-path lists and report omitted-path counts.
+- [ ] Stream very large inventories to reduce peak memory use.
 
 ## Phase 2 — Task planning
 
