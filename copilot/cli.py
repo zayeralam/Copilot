@@ -11,6 +11,7 @@ from copilot import __version__
 from copilot.diff_summary import inspect_diff_summary
 from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
+from copilot.plan import TaskPlanValidationError, load_task_plan
 from copilot.profile import detect_project_profile
 from copilot.repository_context import inspect_repository_context
 from copilot.status import inspect_working_tree
@@ -30,6 +31,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--status", action="store_true", help="include staged, unstaged, untracked, and conflicted path counts")
     parser.add_argument("--diff-stat", action="store_true", help="show staged and unstaged diff statistics")
     parser.add_argument("--context", action="store_true", help="show branch, HEAD, and upstream divergence")
+    parser.add_argument("--validate-plan", metavar="FILE", help="validate a versioned JSON task-plan document")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -45,6 +47,39 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.validate_plan is not None:
+        incompatible_options = (
+            args.profile
+            or args.status
+            or args.diff_stat
+            or args.context
+            or args.check
+            or args.history is not None
+            or args.max_files is not None
+            or args.path != "."
+        )
+        if incompatible_options:
+            print(
+                "copilot: error: --validate-plan cannot be combined with repository inspection options.",
+                file=sys.stderr,
+            )
+            return 2
+        try:
+            plan = load_task_plan(args.validate_plan)
+        except TaskPlanValidationError as exc:
+            print(f"copilot: invalid task plan: {exc}", file=sys.stderr)
+            return 2
+        if args.as_json:
+            print(json.dumps({"valid": True, "plan": plan.to_dict()}, ensure_ascii=False, indent=2))
+        else:
+            print("Task plan: valid")
+            print(f"Schema version: {plan.schema_version}")
+            print(f"Task: {plan.task}")
+            print(f"Steps: {len(plan.steps)}")
+            for index, step in enumerate(plan.steps, start=1):
+                print(f"  {index}. {step.title} [{step.id}]")
+        return 0
 
     try:
         if args.max_files is not None and not 1 <= args.max_files <= 10000:
