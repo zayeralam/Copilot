@@ -117,12 +117,41 @@ EXTENSION_LANGUAGES = {
     ".zsh": "Shell",
 }
 
+TEST_TOOLS_BY_FILENAME = {
+    "pytest.ini": "pytest",
+    "conftest.py": "pytest",
+    "tox.ini": "tox",
+    "noxfile.py": "nox",
+    "cargo.toml": "Cargo test",
+    "go.mod": "Go test",
+    "pom.xml": "Maven Surefire",
+    "build.gradle": "Gradle test",
+    "build.gradle.kts": "Gradle test",
+    "phpunit.xml": "PHPUnit",
+    "phpunit.xml.dist": "PHPUnit",
+    "mocha.opts": "Mocha",
+}
+
+CI_SYSTEMS_BY_FILENAME = {
+    ".gitlab-ci.yml": "GitLab CI",
+    ".travis.yml": "Travis CI",
+    "azure-pipelines.yml": "Azure Pipelines",
+    "azure-pipelines.yaml": "Azure Pipelines",
+    "bitbucket-pipelines.yml": "Bitbucket Pipelines",
+    "appveyor.yml": "AppVeyor",
+    ".drone.yml": "Drone",
+    "jenkinsfile": "Jenkins",
+}
+
+
 @dataclass(frozen=True, slots=True)
 class ProjectProfile:
-    """Language and manifest signals inferred from repository paths."""
+    """Language, manifest, test-tool, and CI signals inferred from paths."""
 
     languages: tuple[str, ...]
     manifests: tuple[str, ...]
+    test_tools: tuple[str, ...]
+    ci_systems: tuple[str, ...]
 
 
 def detect_project_profile(snapshot: RepositorySnapshot) -> ProjectProfile:
@@ -133,8 +162,11 @@ def detect_project_profile(snapshot: RepositorySnapshot) -> ProjectProfile:
     """
     languages: set[str] = set()
     manifests: set[str] = set()
+    test_tools: set[str] = set()
+    ci_systems: set[str] = set()
 
     for file_path in snapshot.files:
+        normalized_path = file_path.casefold()
         name = PurePosixPath(file_path).name.casefold()
         suffix = PurePosixPath(name).suffix
 
@@ -147,7 +179,35 @@ def detect_project_profile(snapshot: RepositorySnapshot) -> ProjectProfile:
         if extension_language:
             languages.add(extension_language)
 
+        test_tool = TEST_TOOLS_BY_FILENAME.get(name)
+        if test_tool:
+            test_tools.add(test_tool)
+        if name.startswith("jest.config."):
+            test_tools.add("Jest")
+        if name.startswith("vitest.config."):
+            test_tools.add("Vitest")
+        if name.startswith("playwright.config."):
+            test_tools.add("Playwright")
+        if name.startswith("cypress.config."):
+            test_tools.add("Cypress")
+        if name.startswith("karma.conf."):
+            test_tools.add("Karma")
+        if name.startswith("wdio.conf."):
+            test_tools.add("WebdriverIO")
+
+        ci_system = CI_SYSTEMS_BY_FILENAME.get(name)
+        if ci_system:
+            ci_systems.add(ci_system)
+        if normalized_path.startswith(".github/workflows/") and suffix in {".yml", ".yaml"}:
+            ci_systems.add("GitHub Actions")
+        if normalized_path == ".circleci/config.yml":
+            ci_systems.add("CircleCI")
+        if normalized_path == ".buildkite/pipeline.yml":
+            ci_systems.add("Buildkite")
+
     return ProjectProfile(
         languages=tuple(sorted(languages, key=str.casefold)),
         manifests=tuple(sorted(manifests, key=str.casefold)),
+        test_tools=tuple(sorted(test_tools, key=str.casefold)),
+        ci_systems=tuple(sorted(ci_systems, key=str.casefold)),
     )

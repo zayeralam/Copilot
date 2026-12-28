@@ -50,13 +50,21 @@
     "profile": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["languages", "manifests"],
+      "required": ["languages", "manifests", "test_tools", "ci_systems"],
       "properties": {
         "languages": {
           "type": "array",
           "items": {"type": "string"}
         },
         "manifests": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "test_tools": {
+          "type": "array",
+          "items": {"type": "string"}
+        },
+        "ci_systems": {
           "type": "array",
           "items": {"type": "string"}
         }
