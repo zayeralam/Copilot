@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "task": "Add a read-only repository metadata field to the JSON report",
+  "assumptions": [
+    "The repository is a Git worktree.",
+    "The inspection must not modify files or Git refs."
+  ],
+  "steps": [
+    {
+      "id": "inspect-existing-report",
+      "title": "Inspect the current report contract",
+      "description": "Review the CLI payload construction and its existing integration tests before changing the output shape.",
+      "files": [
+        "copilot/cli.py",
+        "tests/test_inspector.py"
+      ],
+      "validation": [
+        "python -m unittest tests.test_inspector -v"
+      ]
+    },
+    {
+      "id": "implement-metadata",
+      "title": "Add the metadata field",
+      "description": "Implement the metadata collection through a read-only helper and expose its result in JSON output.",
+      "files": [
+        "copilot/repository_context.py",
+        "copilot/cli.py"
+      ],
+      "validation": [
+        "python -m compileall -q copilot tests",
+        "python -m unittest discover -s tests -v"
+      ]
+    }
+  ]
+}
