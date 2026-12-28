@@ -55,6 +55,8 @@ class ProjectProfileTests(unittest.TestCase):
 
         self.assertEqual(set(profile.languages), {"Python", "TypeScript", "C++", "Java"})
         self.assertEqual(profile.manifests, ())
+        self.assertEqual(profile.test_tools, ())
+        self.assertEqual(profile.ci_systems, ())
 
     def test_detects_languages_from_ecosystem_lockfiles_and_tool_configs(self) -> None:
         snapshot = self.make_snapshot(
@@ -134,6 +136,81 @@ class ProjectProfileTests(unittest.TestCase):
             },
         )
 
+    def test_detects_test_tools_from_configuration_paths(self) -> None:
+        snapshot = self.make_snapshot(
+            "python/pytest.ini",
+            "python/conftest.py",
+            "python/tox.ini",
+            "python/noxfile.py",
+            "web/jest.config.ts",
+            "web/vitest.config.mts",
+            "web/playwright.config.ts",
+            "web/cypress.config.js",
+            "web/karma.conf.js",
+            "web/wdio.conf.ts",
+            "php/phpunit.xml.dist",
+            "rust/Cargo.toml",
+            "go/go.mod",
+            "java/pom.xml",
+            "gradle/build.gradle.kts",
+            "web/mocha.opts",
+        )
+
+        profile = detect_project_profile(snapshot)
+
+        self.assertEqual(
+            set(profile.test_tools),
+            {
+                "pytest",
+                "tox",
+                "nox",
+                "Jest",
+                "Vitest",
+                "Playwright",
+                "Cypress",
+                "Karma",
+                "WebdriverIO",
+                "PHPUnit",
+                "Cargo test",
+                "Go test",
+                "Maven Surefire",
+                "Gradle test",
+                "Mocha",
+            },
+        )
+
+    def test_detects_ci_systems_from_workflow_paths(self) -> None:
+        snapshot = self.make_snapshot(
+            ".github/workflows/ci.yml",
+            ".gitlab-ci.yml",
+            ".circleci/config.yml",
+            "Jenkinsfile",
+            "azure-pipelines.yaml",
+            "bitbucket-pipelines.yml",
+            ".buildkite/pipeline.yml",
+            ".travis.yml",
+            "appveyor.yml",
+            ".drone.yml",
+        )
+
+        profile = detect_project_profile(snapshot)
+
+        self.assertEqual(
+            set(profile.ci_systems),
+            {
+                "GitHub Actions",
+                "GitLab CI",
+                "CircleCI",
+                "Jenkins",
+                "Azure Pipelines",
+                "Bitbucket Pipelines",
+                "Buildkite",
+                "Travis CI",
+                "AppVeyor",
+                "Drone",
+            },
+        )
+
     def test_ignores_unknown_extensions_and_directories(self) -> None:
         snapshot = self.make_snapshot("assets/logo.unknown", "docs/", "README.md")
 
@@ -161,6 +238,10 @@ class ProjectProfileTests(unittest.TestCase):
                 timeout=10,
             )
             (root / "package.json").write_text("{}", encoding="utf-8")
+            (root / "jest.config.ts").write_text("export default {}\\n", encoding="utf-8")
+            workflow_dir = root / ".github" / "workflows"
+            workflow_dir.mkdir(parents=True)
+            (workflow_dir / "ci.yml").write_text("name: CI\\n", encoding="utf-8")
             source_dir = root / "src"
             source_dir.mkdir()
             (source_dir / "app.ts").write_text("export {}\n", encoding="utf-8")
@@ -173,6 +254,8 @@ class ProjectProfileTests(unittest.TestCase):
         payload = json.loads(output.getvalue())
         self.assertEqual(set(payload["profile"]["languages"]), {"JavaScript", "TypeScript"})
         self.assertEqual(payload["profile"]["manifests"], ["package.json"])
+        self.assertEqual(payload["profile"]["test_tools"], ["Jest"])
+        self.assertEqual(payload["profile"]["ci_systems"], ["GitHub Actions"])
 
 
 if __name__ == "__main__":
