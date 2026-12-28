@@ -12,6 +12,7 @@ from copilot.diff_summary import inspect_diff_summary
 from copilot.history import inspect_recent_commits
 from copilot.inspector import RepositoryInspectionError, inspect_repository
 from copilot.profile import detect_project_profile
+from copilot.repository_context import inspect_repository_context
 from copilot.status import inspect_working_tree
 
 
@@ -28,6 +29,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--profile", action="store_true", help="infer languages and manifests from file paths")
     parser.add_argument("--status", action="store_true", help="include staged, unstaged, untracked, and conflicted path counts")
     parser.add_argument("--diff-stat", action="store_true", help="show staged and unstaged diff statistics")
+    parser.add_argument("--context", action="store_true", help="show the current branch and HEAD commit")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -58,6 +60,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         diff_summary = (
             inspect_diff_summary(snapshot.root)
             if args.diff_stat or args.as_json
+            else None
+        )
+        repository_context = (
+            inspect_repository_context(snapshot.root)
+            if args.context or args.as_json
             else None
         )
         history = (
@@ -103,6 +110,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "staged": diff_summary.staged,
                 "unstaged": diff_summary.unstaged,
             }
+        if repository_context is not None:
+            payload["repository_context"] = {
+                "branch": repository_context.branch,
+                "head_sha": repository_context.head_sha,
+                "is_detached": repository_context.is_detached,
+            }
         if args.check:
             payload["check_passed"] = working_tree.is_clean
         if history is not None:
@@ -122,6 +135,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         manifests = ", ".join(profile.manifests) if profile.manifests else "None detected"
         print(f"Languages: {languages}")
         print(f"Manifests: {manifests}")
+    if repository_context is not None:
+        print(f"Branch: {repository_context.branch or 'detached HEAD'}")
+        print(f"HEAD: {repository_context.head_sha or 'No commits yet'}")
     if working_tree is not None:
         print(f"Working tree clean: {'yes' if working_tree.is_clean else 'no'}")
         print(
