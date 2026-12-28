@@ -17,6 +17,7 @@ from copilot.plan import TaskPlanValidationError, load_task_plan
 from copilot.plan_builder import build_task_plan_draft
 from copilot.profile import detect_project_profile
 from copilot.relevance import rank_relevant_files
+from copilot.refs import inspect_refs
 from copilot.repository_context import inspect_repository_context
 from copilot.status import inspect_working_tree
 
@@ -41,6 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--relevant-files", metavar="TASK", help="rank repository paths against a task description")
     parser.add_argument("--relevant-limit", type=int, default=20, metavar="N", help="maximum relevant paths or plan candidates (1–100)")
     parser.add_argument("--changed-files", metavar="BASE", help="list committed changes from BASE to current HEAD")
+    parser.add_argument("--refs", action="store_true", help="list local branches, remote branches, and tags")
+    parser.add_argument("--refs-limit", type=int, default=100, metavar="N", help="maximum references to report (1–500)")
     parser.add_argument(
         "--check", action="store_true",
         help="return exit code 1 when the working tree is not clean (CI-friendly)",
@@ -71,6 +74,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.check
             or args.history is not None
             or args.max_files is not None
+            or args.refs
+            or args.refs_limit != 100
         )
         if incompatible_options:
             print(
@@ -129,6 +134,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.check
             or args.history is not None
             or args.max_files is not None
+            or args.refs
+            or args.refs_limit != 100
             or args.path != "."
         )
         if incompatible_options:
@@ -166,6 +173,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             or args.check
             or args.history is not None
             or args.max_files is not None
+            or args.refs
+            or args.refs_limit != 100
         )
         if incompatible_options:
             print(
@@ -221,6 +230,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.max_files is not None and not 1 <= args.max_files <= 10000:
             raise ValueError("File output limit must be an integer between 1 and 10000.")
+        if not args.refs and args.refs_limit != 100:
+            raise ValueError("--refs-limit requires --refs.")
 
         snapshot = inspect_repository(args.path)
         profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
@@ -247,6 +258,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         change_set = (
             inspect_changed_files(snapshot.root, args.changed_files)
             if args.changed_files is not None
+            else None
+        )
+        refs_inventory = (
+            inspect_refs(snapshot.root, limit=args.refs_limit)
+            if args.refs
             else None
         )
         history = (
@@ -320,6 +336,26 @@ def main(argv: Sequence[str] | None = None) -> int:
                 }
                 for match in relevant_files
             ]
+        if refs_inventory is not None:
+            payload["refs"] = {
+                "total_count": refs_inventory.total_count,
+                "displayed_count": len(refs_inventory.refs),
+                "truncated": refs_inventory.truncated,
+                "items": [
+                    {
+                        "full_name": ref.full_name,
+                        "short_name": ref.short_name,
+                        "kind": ref.kind,
+                        "object_sha": ref.object_sha,
+                        "object_type": ref.object_type,
+                        "upstream": ref.upstream,
+                        "ahead_count": ref.ahead_count,
+                        "behind_count": ref.behind_count,
+                        "is_current": ref.is_current,
+                    }
+                    for ref in refs_inventory.refs
+                ],
+            }
         if change_set is not None:
             payload["changed_files"] = {
                 "base_ref": change_set.base_ref,
@@ -403,6 +439,16 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  {match.path} (score {match.score}; matched: {terms})")
         else:
             print("  No matching repository paths found.")
+    if refs_inventory is not None:
+        print(f"\nGit references: {len(refs_inventory.refs)} of {refs_inventory.total_count}")
+        for ref in refs_inventory.refs:
+            current_marker = " (current)" if ref.is_current else ""
+            tracking = ""
+            if ref.upstream is not None:
+                tracking = f" -> {ref.upstream} (ahead {ref.ahead_count}, behind {ref.behind_count})"
+            print(f"  {ref.kind} {ref.short_name} [{ref.object_type}]{current_marker}{tracking}")
+        if refs_inventory.truncated:
+            print(f"  ... {refs_inventory.total_count - len(refs_inventory.refs)} references omitted")
     if change_set is not None:
         print(f"\nCommitted changes from {change_set.base_ref}:")
         if change_set.files:
