@@ -112,6 +112,14 @@ class TaskPlanValidationTests(unittest.TestCase):
 
         self.assertEqual(plan.task, "Add a bounded repository report")
 
+    def test_documented_example_validates(self) -> None:
+        example_path = Path(__file__).resolve().parents[1] / "examples" / "task-plan.example.json"
+
+        plan = load_task_plan(example_path)
+
+        self.assertEqual(plan.schema_version, 1)
+        self.assertEqual(len(plan.steps), 2)
+
     def test_cli_validates_plan_without_a_repository(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "plan.json"
