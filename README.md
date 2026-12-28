@@ -33,6 +33,7 @@ Copilot currently provides a read-only Git repository inventory, path-based proj
 - Handles detached-HEAD and unborn-branch states explicitly.
 - Reports staged, unstaged, untracked, and conflicted path counts.
 - Preserves both source and destination paths for Git rename/copy status records.
+- Inspects unmerged index entries and reports base, ours, and theirs object stages for each conflicted path.
 - Summarizes staged and unstaged textual changes separately using Git's diff-stat output.
 - Lists committed additions, modifications, deletions, and renames between a base revision and HEAD.
 - Inventories local branches, remote-tracking branches, and tags with object IDs, current-branch markers, and upstream divergence where available.
@@ -160,6 +161,15 @@ copilot --submodules --submodule-limit 25 --json
 ```
 
 This reports the committed gitlink path, object ID, and index stage. It does not initialize submodules, fetch their repositories, or inspect their contents.
+
+Inspect unresolved merge conflicts and their index stages:
+
+```bash
+copilot --conflicts
+copilot --conflicts --conflict-limit 20 --json
+```
+
+Stages 1, 2, and 3 represent the merge base, ours, and theirs. This command only reads the index; it does not resolve or modify conflicts.
 
 Explain why paths are or are not ignored:
 
