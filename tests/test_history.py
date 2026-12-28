@@ -1,11 +1,15 @@
 """Tests for recent Git commit history inspection."""
 
+from contextlib import redirect_stdout
+from io import StringIO
+import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
 
+from copilot.cli import main
 from copilot.history import inspect_recent_commits
 
 
@@ -67,6 +71,16 @@ class RecentHistoryTests(unittest.TestCase):
                 timeout=10,
             )
             self.assertEqual(inspect_recent_commits(directory), ())
+
+    def test_json_cli_includes_recent_commit_history(self) -> None:
+        output = StringIO()
+        with redirect_stdout(output):
+            exit_code = main([str(self.root), "--json"])
+
+        self.assertEqual(exit_code, 0)
+        payload = json.loads(output.getvalue())
+        self.assertEqual(payload["recent_commits"][0]["subject"], "history commit 2")
+        self.assertEqual(len(payload["recent_commits"]), 3)
 
 
 if __name__ == "__main__":
