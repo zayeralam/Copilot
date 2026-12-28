@@ -55,6 +55,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIn(context.object_format, {"sha1", "sha256"})
         self.assertFalse(context.is_linked_worktree)
         self.assertEqual(context.git_dir, context.common_git_dir)
+        self.assertFalse(context.sparse_checkout_enabled)
+        self.assertFalse(context.sparse_index_enabled)
 
     def test_reports_detached_head_without_branch_name(self) -> None:
         expected_head = self.run_git("rev-parse", "HEAD")
@@ -118,6 +120,21 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertNotEqual(context.git_dir, context.common_git_dir)
         self.assertEqual(Path(context.common_git_dir), (self.root / ".git").resolve())
 
+    def test_reports_sparse_checkout_and_sparse_index(self) -> None:
+        (self.root / "dir-a").mkdir()
+        (self.root / "dir-b").mkdir()
+        (self.root / "dir-a" / "a.txt").write_text("a\\n", encoding="utf-8")
+        (self.root / "dir-b" / "b.txt").write_text("b\\n", encoding="utf-8")
+        self.run_git("add", "dir-a", "dir-b")
+        self.run_git("commit", "--quiet", "-m", "add sparse checkout fixtures")
+        self.run_git("sparse-checkout", "init", "--cone", "--sparse-index")
+        self.run_git("sparse-checkout", "set", "dir-a")
+
+        context = inspect_repository_context(self.root)
+
+        self.assertTrue(context.sparse_checkout_enabled)
+        self.assertTrue(context.sparse_index_enabled)
+
     def test_reports_upstream_ahead_and_behind_counts(self) -> None:
         with tempfile.TemporaryDirectory() as remote_directory, tempfile.TemporaryDirectory() as peer_directory:
             branch = self.run_git("branch", "--show-current")
@@ -162,6 +179,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIn(context["object_format"], {"sha1", "sha256"})
         self.assertFalse(context["is_linked_worktree"])
         self.assertEqual(context["git_dir"], context["common_git_dir"])
+        self.assertFalse(context["sparse_checkout_enabled"])
+        self.assertFalse(context["sparse_index_enabled"])
 
     def test_context_option_prints_branch_and_head(self) -> None:
         output = StringIO()
@@ -175,6 +194,8 @@ class RepositoryContextTests(unittest.TestCase):
         self.assertIn("Shallow repository: no", output.getvalue())
         self.assertIn("Git object format:", output.getvalue())
         self.assertIn("Linked worktree: no", output.getvalue())
+        self.assertIn("Sparse checkout: disabled", output.getvalue())
+        self.assertIn("Sparse index: disabled", output.getvalue())
 
 
 if __name__ == "__main__":
