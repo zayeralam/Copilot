@@ -2,7 +2,7 @@
 
 ## Status
 
-The initial Python package implements a read-only Git path inventory, path-based project profiling, working-tree status inspection, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
+The initial Python package implements a read-only Git path inventory, path-based project profiling, working-tree status inspection, recent commit history inspection, and a command-line interface. The remaining components below describe the proposed architecture; they are not claims of existing functionality.
 
 ## Design goals
 
@@ -16,7 +16,7 @@ The initial Python package implements a read-only Git path inventory, path-based
 
 ### Command interface
 
-The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata and staged, unstaged, untracked, and conflicted path counts. It returns a non-zero exit code with a concise error when the repository cannot be inspected.
+The Python CLI accepts a repository path and prints a human-readable or JSON report. It can include inferred project metadata, working-tree status, and a bounded recent commit history. It returns a non-zero exit code with a concise error when the repository cannot be inspected.
 
 ### Repository inspector
 
@@ -29,6 +29,10 @@ The profiler infers likely languages and common project manifests from file name
 ### Working-tree status inspector
 
 The status inspector uses Git's NUL-delimited porcelain v1 output to identify staged, unstaged, untracked, and conflicted paths. It handles paths without relying on whitespace splitting and does not modify the working tree.
+
+### Recent history inspector
+
+The history inspector retrieves a caller-bounded number of recent commit summaries using Git's formatted log output. It returns commit IDs, authors, author timestamps, and subjects without checking out revisions or changing refs.
 
 ## Proposed component boundaries
 
