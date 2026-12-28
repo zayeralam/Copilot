@@ -20,48 +20,22 @@ def build_parser() -> argparse.ArgumentParser:
         description="Inspect a Git repository without changing its working tree.",
     )
     parser.add_argument(
-        "path",
-        nargs="?",
-        default=".",
+        "path", nargs="?", default=".",
         help="repository directory or a directory inside it (default: current directory)",
     )
+    parser.add_argument("--json", action="store_true", dest="as_json", help="print the inventory as JSON")
+    parser.add_argument("--profile", action="store_true", help="infer languages and manifests from file paths")
+    parser.add_argument("--status", action="store_true", help="include staged, unstaged, untracked, and conflicted path counts")
     parser.add_argument(
-        "--json",
-        action="store_true",
-        dest="as_json",
-        help="print the inventory as JSON",
+        "--check", action="store_true",
+        help="return exit code 1 when the working tree is not clean (CI-friendly)",
     )
     parser.add_argument(
-        "--profile",
-        action="store_true",
-        help="infer languages and manifests from file paths",
-    )
-    parser.add_argument(
-        "--status",
-        action="store_true",
-        help="include staged, unstaged, untracked, and conflicted path counts",
-    )
-    parser.add_argument(
-        "--history",
-        nargs="?",
-        const=5,
-        default=None,
-        type=int,
-        metavar="N",
+        "--history", nargs="?", const=5, default=None, type=int, metavar="N",
         help="include the N most recent commits (default: 5; maximum: 100)",
     )
-    parser.add_argument(
-        "--max-files",
-        type=int,
-        default=None,
-        metavar="N",
-        help="limit the number of file paths printed (1–10000)",
-    )
-    parser.add_argument(
-        "--version",
-        action="version",
-        version=f"%(prog)s {__version__}",
-    )
+    parser.add_argument("--max-files", type=int, default=None, metavar="N", help="limit the number of file paths printed (1–10000)")
+    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return parser
 
 
@@ -75,13 +49,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         snapshot = inspect_repository(args.path)
         profile = detect_project_profile(snapshot) if args.profile or args.as_json else None
         working_tree = (
-            inspect_working_tree(snapshot.root) if args.status or args.as_json else None
+            inspect_working_tree(snapshot.root)
+            if args.status or args.check or args.as_json
+            else None
         )
         history = (
-            inspect_recent_commits(
-                snapshot.root,
-                limit=args.history if args.history is not None else 5,
-            )
+            inspect_recent_commits(snapshot.root, limit=args.history if args.history is not None else 5)
             if args.history is not None or args.as_json
             else None
         )
@@ -89,9 +62,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"copilot: error: {exc}", file=sys.stderr)
         return 2
 
-    displayed_files = (
-        snapshot.files[: args.max_files] if args.max_files is not None else snapshot.files
-    )
+    displayed_files = snapshot.files[: args.max_files] if args.max_files is not None else snapshot.files
     files_truncated = len(displayed_files) < snapshot.total_count
 
     if args.as_json:
@@ -105,10 +76,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             "files": list(displayed_files),
         }
         if profile is not None:
-            payload["profile"] = {
-                "languages": list(profile.languages),
-                "manifests": list(profile.manifests),
-            }
+            payload["profile"] = {"languages": list(profile.languages), "manifests": list(profile.manifests)}
         if working_tree is not None:
             payload["working_tree"] = {
                 "is_clean": working_tree.is_clean,
@@ -117,26 +85,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "untracked_count": working_tree.untracked_count,
                 "conflicted_count": working_tree.conflicted_count,
                 "entries": [
-                    {
-                        "status": entry.status,
-                        "path": entry.path,
-                        "original_path": entry.original_path,
-                    }
+                    {"status": entry.status, "path": entry.path, "original_path": entry.original_path}
                     for entry in working_tree.entries
                 ],
             }
+        if args.check:
+            payload["check_passed"] = working_tree.is_clean
         if history is not None:
             payload["recent_commits"] = [
-                {
-                    "sha": commit.sha,
-                    "author": commit.author,
-                    "authored_at": commit.authored_at,
-                    "subject": commit.subject,
-                }
+                {"sha": commit.sha, "author": commit.author, "authored_at": commit.authored_at, "subject": commit.subject}
                 for commit in history
             ]
         print(json.dumps(payload, ensure_ascii=False, indent=2))
-        return 0
+        return 1 if args.check and not working_tree.is_clean else 0
 
     print(f"Repository: {snapshot.root}")
     print(f"Tracked files: {snapshot.tracked_count}")
@@ -161,19 +122,21 @@ def main(argv: Sequence[str] | None = None) -> int:
                 print(f"  [{entry.status}] {entry.original_path} -> {entry.path}")
             else:
                 print(f"  [{entry.status}] {entry.path}")
+    if args.check:
+        print(f"Clean-tree check: {'passed' if working_tree.is_clean else 'failed'}")
     if history is not None:
-        print("\nRecent commits:")
+        print("\\nRecent commits:")
         for commit in history:
             print(f"  {commit.sha[:8]}  {commit.authored_at}  {commit.subject}")
     if displayed_files:
-        print("\nFiles:")
+        print("\\nFiles:")
         for file_path in displayed_files:
             print(f"  {file_path}")
         if files_truncated:
             print(f"  ... {snapshot.total_count - len(displayed_files)} more paths omitted")
     else:
-        print("\nNo tracked or non-ignored untracked files found.")
-    return 0
+        print("\\nNo tracked or non-ignored untracked files found.")
+    return 1 if args.check and not working_tree.is_clean else 0
 
 
 if __name__ == "__main__":
